@@ -39,4 +39,37 @@ export const shapeAnimations = [
     opacity: clampProgress(p * 5),
     scale: 1 + 0.16 * Math.sin(clampProgress(p) * Math.PI),
   }), "◎"),
+  createAnimation("shape-slide-right", "Sağdan kayarak girsin", "shape", "Şekil sağdan sola kayarak sahneye gelir.", p => {
+    const eased = easeOutCubic(p);
+    return { opacity: clampProgress(p * 3), translateX: 220 * (1 - eased) };
+  }, "←"),
+  createAnimation("shape-slide-up", "Alttan kayarak girsin", "shape", "Şekil alttan yukarı kayarak belirir.", p => {
+    const eased = easeOutCubic(p);
+    return { opacity: clampProgress(p * 3), translateY: 220 * (1 - eased) };
+  }, "↑"),
+  createAnimation("shape-slide-down", "Yukarıdan kayarak girsin", "shape", "Şekil yukarıdan aşağı kayarak belirir.", p => {
+    const eased = easeOutCubic(p);
+    return { opacity: clampProgress(p * 3), translateY: -220 * (1 - eased) };
+  }, "↓"),
+  createAnimation("shape-elastic", "Elastik büyüme", "shape", "Şekil elastik bir büyüme hareketiyle yerine oturur.", p => {
+    const elastic = easeOutBack(p);
+    return { opacity: clampProgress(p * 4), scale: 0.35 + 0.65 * elastic };
+  }, "⤢"),
+  createAnimation("shape-center-expand", "Merkezden açılma", "shape", "Şekil yatay ve dikey olarak merkezden açılır.", p => ({
+    opacity: easeOutCubic(p),
+    scaleX: 0.08 + 0.92 * easeOutCubic(p),
+    scaleY: 0.08 + 0.92 * easeOutCubic(p),
+  }), "◉"),
+  createAnimation("shape-spin-reverse", "Ters dönerek belirsin", "shape", "Şekil ters yönde dönerek sahneye gelir.", p => {
+    const eased = easeOutCubic(p);
+    return { opacity: clampProgress(p * 4), rotation: 140 * (1 - eased), scale: 0.7 + 0.3 * eased };
+  }, "↺"),
+  createAnimation("shape-ripple", "Dalga efekti", "shape", "Şekil dalga halkalarıyla görünür.", p => ({
+    opacity: clampProgress(p * 4),
+    scale: 0.72 + 0.28 * Math.sin(clampProgress(p) * Math.PI),
+  }), "◎"),
+  createAnimation("shape-spiral", "Spiral belirme", "shape", "Şekil dönüş açısı ve büyüme ile spiral görünür.", p => {
+    const eased = easeOutCubic(p);
+    return { opacity: easeOutCubic(p), rotation: 320 * (1 - eased), scale: 0.45 + 0.55 * eased };
+  }, "↻"),
 ];
