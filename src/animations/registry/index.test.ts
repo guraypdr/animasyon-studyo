@@ -13,7 +13,7 @@ describe("animation registry", () => {
     expect(listAnimations("chart", "area")).toHaveLength(2);
     expect(listAnimations("chart", "horizontal-bar")).toHaveLength(2);
     expect(listAnimations("chart", "pie")).toHaveLength(2);
-    expect(listAnimations("table")).toHaveLength(3);
+    expect(listAnimations("table")).toHaveLength(7);
     expect(listAnimations("shape")).toHaveLength(7);
     expect(getAnimation("text-slide-left")?.evaluate(0).translateX).toBe(-180);
     expect(getAnimation("text-words-slide")?.evaluate(0)).toMatchObject({ opacity: 1, revealed: 0 });
@@ -27,6 +27,10 @@ describe("animation registry", () => {
     expect(getAnimation("number-digital")).toMatchObject({ category: "number", name: "Dijital sayaç" });
     expect(getAnimation("number-random-target")?.evaluate(1).revealed).toBe(1);
     expect(getAnimation("number-digits-scroll")).toBeDefined();
+    expect(getAnimation("table-cells")).toMatchObject({ category: "table", name: "Hücreler tek tek gelsin" });
+    expect(getAnimation("table-header-first")?.evaluate(1).revealed).toBe(1);
+    expect(getAnimation("table-columns-wave")).toBeDefined();
+    expect(getAnimation("table-center-expand")?.evaluate(0).scaleX).toBeCloseTo(0.15);
     expect(getAnimation("shape-draw")?.evaluate(0.5).revealed).toBe(0.5);
     const boxOpen = getAnimation("shape-box-open")?.evaluate(0.25);
     expect(boxOpen?.scaleX).toBeCloseTo(0.2);

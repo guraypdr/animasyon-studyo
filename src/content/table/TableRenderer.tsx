@@ -25,8 +25,22 @@ export function TableRenderer({
   const striped = object.striped !== false;
   const columnsMode = object.animationId === "table-columns";
   const rowsMode = object.animationId === "table-rows";
-  const columnReveal = (columnIndex: number) => columnsMode ? clamp(progress * object.headers.length - columnIndex) : 1;
-  const rowReveal = (rowIndex: number) => rowsMode ? clamp(progress * object.rows.length - rowIndex) : 1;
+  const cellsMode = object.animationId === "table-cells";
+  const headerFirstMode = object.animationId === "table-header-first";
+  const columnsWaveMode = object.animationId === "table-columns-wave";
+  const columnReveal = (columnIndex: number) => {
+    if (columnsMode) return clamp(progress * object.headers.length - columnIndex);
+    if (columnsWaveMode) return clamp(progress * (object.headers.length + 1) - columnIndex * 0.55);
+    if (cellsMode) return clamp(progress * (object.headers.length + object.rows.length) - columnIndex);
+    return 1;
+  };
+  const headerReveal = headerFirstMode ? clamp(progress / 0.28) : 1;
+  const rowReveal = (rowIndex: number) => {
+    if (headerFirstMode) return clamp((progress - 0.28) / 0.72 * object.rows.length - rowIndex);
+    if (rowsMode) return clamp(progress * object.rows.length - rowIndex);
+    if (cellsMode) return clamp(progress * (object.headers.length + object.rows.length) - (rowIndex + 1));
+    return 1;
+  };
 
   return (
     <div style={{ ...style, padding: 14, borderRadius: 16, background: object.backgroundColor, boxShadow: "0 18px 50px #25365d14", display: "flex", flexDirection: "column", gap: 8, isolation: "isolate" }}>
@@ -36,7 +50,8 @@ export function TableRenderer({
         <thead>
           <tr>{object.headers.map((header, index) => {
             const reveal = columnReveal(index);
-            return <th key={`${header}-${index}`} style={{ background: object.headerColor, color: headerText, fontWeight: 700, padding: cellPadding, lineHeight: 1.2, textAlign: alignments[index], overflowWrap: "anywhere", borderRight: index === object.headers.length - 1 ? undefined : "1px solid #ffffff30", opacity: reveal, transform: `translateX(${(1 - reveal) * 10}px)` }}>{header}</th>;
+            const headerCellReveal = cellsMode || headerFirstMode ? headerReveal : reveal;
+            return <th key={`${header}-${index}`} style={{ background: object.headerColor, color: headerText, fontWeight: 700, padding: cellPadding, lineHeight: 1.2, textAlign: alignments[index], overflowWrap: "anywhere", borderRight: index === object.headers.length - 1 ? undefined : "1px solid #ffffff30", opacity: clamp(headerCellReveal), transform: `translateX(${(1 - headerCellReveal) * 10}px)` }}>{header}</th>;
           })}</tr>
         </thead>
         <tbody>
@@ -44,8 +59,10 @@ export function TableRenderer({
             const reveal = rowReveal(rowIndex);
             return <tr key={row.id} style={{ opacity: reveal, transform: rowsMode ? `translateY(${(1 - reveal) * 6}px)` : undefined }}>
               {row.cells.map((cell, cellIndex) => {
-                const cellReveal = columnReveal(cellIndex);
-                return <td key={`${row.id}-${cellIndex}`} style={{ background: rowIndex % 2 === 0 || !striped ? "#fff" : "#f6f8fc", padding: cellPadding, lineHeight: 1.2, textAlign: alignments[cellIndex], borderBottom: "1px solid #e8ebf2", borderRight: cellIndex === row.cells.length - 1 ? undefined : "1px solid #edf0f5", overflowWrap: "anywhere", verticalAlign: "middle", opacity: cellReveal, transform: columnsMode ? `translateX(${(1 - cellReveal) * 10}px)` : undefined }}>{cell}</td>;
+                const cellProgress = cellsMode
+                  ? clamp(progress * (object.rows.length * object.headers.length) - (rowIndex * object.headers.length + cellIndex))
+                  : columnReveal(cellIndex);
+                return <td key={`${row.id}-${cellIndex}`} style={{ background: rowIndex % 2 === 0 || !striped ? "#fff" : "#f6f8fc", padding: cellPadding, lineHeight: 1.2, textAlign: alignments[cellIndex], borderBottom: "1px solid #e8ebf2", borderRight: cellIndex === row.cells.length - 1 ? undefined : "1px solid #edf0f5", overflowWrap: "anywhere", verticalAlign: "middle", opacity: clamp(Math.min(reveal, cellProgress)), transform: columnsMode || columnsWaveMode ? `translateX(${(1 - cellProgress) * 10}px)` : undefined }}>{cell}</td>;
               })}
             </tr>;
           })}
