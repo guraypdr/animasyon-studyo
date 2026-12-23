@@ -8,18 +8,37 @@ import { getTextBoxTextLayout } from "./layout";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
+function hexToRgb(hex: string) {
+  const value = hex.replace("#", "");
+  return [
+    Number.parseInt(value.slice(0, 2), 16),
+    Number.parseInt(value.slice(2, 4), 16),
+    Number.parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function mixHex(from: string, to: string, progress: number) {
+  const start = hexToRgb(from);
+  const end = hexToRgb(to);
+  const p = clamp(progress);
+  const rgb = start.map((channel, index) => Math.round(channel + (end[index]! - channel) * p));
+  return `#${rgb.map(channel => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function TextBoxRenderer({
   object,
   style,
   progress,
   visual,
   textProgress,
+  colorTransitionProgress,
 }: {
   object: TextBoxObject;
   style: CSSProperties;
   progress: number;
   visual: AnimationVisual;
   textProgress: number | null;
+  colorTransitionProgress: number;
 }) {
   const drawing = object.animationId === "shape-draw";
   const boxReveal = visual.revealed ?? progress;
@@ -29,6 +48,12 @@ export function TextBoxRenderer({
   const textVisual = getAnimation(object.textAnimationId)?.evaluate(textPhaseProgress) ?? { opacity: textPhaseProgress };
   const visibleText = getVisibleText(object.text, object.textAnimationId, textPhaseProgress);
   const justify = object.textAlign === "left" ? "flex-start" : object.textAlign === "right" ? "flex-end" : "center";
+  const transitionProgress = object.colorTransitionEnabled ? colorTransitionProgress : 0;
+  const startColor = mixHex(object.color, object.colorTransitionEnd, transitionProgress);
+  const gradientEndColor = mixHex(object.gradientEndColor, object.colorTransitionEnd, transitionProgress);
+  const background = object.backgroundMode === "gradient"
+    ? `linear-gradient(${object.gradientAngle}deg, ${startColor}, ${gradientEndColor})`
+    : startColor;
   return (
     <div style={{ ...style, display: "flex" }}>
       <div
@@ -37,7 +62,7 @@ export function TextBoxRenderer({
           width: "100%",
           height: "100%",
           boxSizing: "border-box",
-          background: object.color,
+          background,
           borderRadius: radius,
           boxShadow: "0 10px 26px rgba(23, 35, 61, .16)",
           overflow: "hidden",

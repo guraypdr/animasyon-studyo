@@ -185,6 +185,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       object = {
         ...base, type, animationId: "shape-box-open",
         color: "#315efb",
+        backgroundMode: "solid",
+        gradientEndColor: "#e9efff",
+        gradientAngle: 135,
+        colorTransitionEnabled: false,
+        colorTransitionEnd: "#9eaeff",
+        colorTransitionDuration: 1.2,
         ...DEFAULT_TEXT_BOX,
       };
     } else if (type === "image" || type === "audio") {

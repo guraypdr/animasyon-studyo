@@ -341,6 +341,13 @@ describe("editor scene navigation", () => {
       textDuration: 1.5,
       width: 480,
       height: 150,
+      backgroundMode: "gradient",
+      color: "#315efb",
+      gradientEndColor: "#d95cff",
+      gradientAngle: 45,
+      colorTransitionEnabled: true,
+      colorTransitionEnd: "#ff8a55",
+      colorTransitionDuration: 1.5,
     });
     const updated = useEditorStore.getState();
     expect(findObject()).toMatchObject({
@@ -351,6 +358,13 @@ describe("editor scene navigation", () => {
       textAlign: "left",
       textAnimationId: "text-words",
       textDuration: 1.5,
+      backgroundMode: "gradient",
+      color: "#315efb",
+      gradientEndColor: "#d95cff",
+      gradientAngle: 45,
+      colorTransitionEnabled: true,
+      colorTransitionEnd: "#ff8a55",
+      colorTransitionDuration: 1.5,
     });
     expect(updated.error).toBeNull();
 

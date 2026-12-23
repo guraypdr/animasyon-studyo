@@ -543,7 +543,37 @@ function TextBoxFields({ object, update }: { object: TextBoxObject; update: (id:
   const perWord = isWordCarouselAnimation(object.textAnimationId);
   const { fittedSize } = getTextBoxTextLayout(object.text, object.textAnimationId, object.textFontSize, object.width, object.height);
   return <>
-    <Field label="Kutu rengi"><input type="color" value={object.color} onChange={event => update(object.id, { color: event.target.value })} /></Field>
+    <Field label="Kutu arka planı">
+      <select value={object.backgroundMode} onChange={event => update(object.id, { backgroundMode: event.target.value })}>
+        <option value="solid">Düz renk</option>
+        <option value="gradient">Gradyan</option>
+      </select>
+    </Field>
+    <div className="field-row">
+      <Field label={object.backgroundMode === "gradient" ? "Başlangıç rengi" : "Kutu rengi"}>
+        <input type="color" value={object.color} onChange={event => update(object.id, { color: event.target.value })} />
+      </Field>
+      {object.backgroundMode === "gradient" && <Field label="Bitiş rengi">
+        <input type="color" value={object.gradientEndColor} onChange={event => update(object.id, { gradientEndColor: event.target.value })} />
+      </Field>}
+    </div>
+    {object.backgroundMode === "gradient" && <Field label="Gradyan açısı">
+      <LiveNumberInput label="Gradyan açısı" value={object.gradientAngle} min={0} max={360} onCommit={value => update(object.id, { gradientAngle: value })} />
+    </Field>}
+    <label className="check-field">
+      <input type="checkbox" checked={object.colorTransitionEnabled} onChange={event => update(object.id, { colorTransitionEnabled: event.target.checked })} />
+      Arka plan rengini animasyonla değiştir
+    </label>
+    {object.colorTransitionEnabled && <>
+      <div className="field-row">
+        <Field label="Geçişin bitiş rengi">
+          <input type="color" value={object.colorTransitionEnd} onChange={event => update(object.id, { colorTransitionEnd: event.target.value })} />
+        </Field>
+        <Field label="Geçiş süresi (sn)">
+          <LiveNumberInput label="Renk geçiş süresi" value={object.colorTransitionDuration} min={0.2} max={30} step={0.1} onCommit={value => update(object.id, { colorTransitionDuration: value })} />
+        </Field>
+      </div>
+    </>}
     <Field label="Metin"><textarea rows={2} value={object.text} onChange={event => update(object.id, { text: event.target.value })} /></Field>
     <div className="field-row">
       <Field label="Metin rengi"><input type="color" value={object.textColor} onChange={event => update(object.id, { textColor: event.target.value })} /></Field>

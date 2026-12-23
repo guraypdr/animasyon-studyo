@@ -93,6 +93,12 @@ export const shapeObjectSchema = commonObjectSchema.extend({
 export const textBoxObjectSchema = commonObjectSchema.extend({
   type: z.literal("text-box"),
   color: z.string(),
+  backgroundMode: z.enum(["solid", "gradient"]).default("solid"),
+  gradientEndColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e9efff"),
+  gradientAngle: z.number().min(0).max(360).default(135),
+  colorTransitionEnabled: z.boolean().default(false),
+  colorTransitionEnd: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#9eaeff"),
+  colorTransitionDuration: z.number().min(0.2).max(30).default(1.2),
   text: z.string().max(300).default(DEFAULT_TEXT_BOX.text),
   textColor: z.string().max(30).default(DEFAULT_TEXT_BOX.textColor),
   textFontSize: z.number().min(12).max(120).default(DEFAULT_TEXT_BOX.textFontSize),

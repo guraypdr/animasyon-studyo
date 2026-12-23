@@ -35,6 +35,9 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
   const textProgress = textDuration > 0
     ? (frame < start + duration ? null : applyEasing(clamp((frame - start - duration) / textDuration), object.easingType))
     : undefined;
+  const colorTransitionProgress = object.type === "text-box"
+    ? applyEasing(clamp((frame - start) / Math.max(1, object.colorTransitionDuration * fps)), object.easingType)
+    : 0;
   const animation = getAnimation(object.animationId);
   const visual = animation?.evaluate(progress) ?? { opacity: progress };
   const exitVisual = exitState.started ? evaluateExit(object, exitState.progress) : {};
@@ -69,7 +72,7 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
   if (object.type === "image") return <ImageRenderer object={object} style={style} />;
   if (object.type === "number") return <NumberRenderer object={object} {...shared} />;
   if (object.type === "table") return <TableRenderer object={object} {...shared} />;
-  if (object.type === "text-box") return <TextBoxRenderer object={object} style={style} progress={progress} visual={visual} textProgress={textProgress ?? null} />;
+  if (object.type === "text-box") return <TextBoxRenderer object={object} style={style} progress={progress} visual={visual} textProgress={textProgress ?? null} colorTransitionProgress={colorTransitionProgress} />;
   if (object.type === "shape") return <ShapeRenderer object={object} {...shared} />;
   if (object.chartType === "line") return <LineChartRenderer object={object} {...shared} />;
   if (object.chartType === "area") return <AreaChartRenderer object={object} {...shared} />;
