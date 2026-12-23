@@ -180,6 +180,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ],
         color: "#25314a", headerColor: "#4c67f2", backgroundColor: "#ffffff", fontSize: 16,
         columnWidths: [], columnAlignments: [], striped: true,
+        borderStyle: "solid",
+        borderColor: "#e8ebf2",
+        borderWidth: 1,
+        cellBackgroundColor: "#ffffff",
+        zebraBackgroundColor: "#f6f8fc",
       };
     } else if (type === "text-box") {
       object = {

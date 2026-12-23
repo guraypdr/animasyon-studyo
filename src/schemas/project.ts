@@ -72,6 +72,11 @@ export const tableObjectSchema = commonObjectSchema.extend({
   columnWidths: z.array(z.number().min(10).max(90)).max(8).default([]),
   columnAlignments: z.array(z.enum(["left", "center", "right"])).max(8).default([]),
   striped: z.boolean().default(true),
+  borderStyle: z.enum(["none", "solid", "dashed", "dotted", "double"]).default("solid"),
+  borderColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#e8ebf2"),
+  borderWidth: z.number().min(0).max(8).default(1),
+  cellBackgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#ffffff"),
+  zebraBackgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#f6f8fc"),
 });
 
 export const DEFAULT_TEXT_BOX = {

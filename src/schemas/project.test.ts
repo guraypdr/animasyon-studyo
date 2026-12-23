@@ -3,6 +3,24 @@ import { DEFAULT_SCENE_BACKGROUND, DEFAULT_SCENE_TRANSITION, projectSchema, scen
 import { sceneObjectSchema } from "./project";
 
 describe("scene background and transition schema", () => {
+  it("fills table border and cell color defaults for older projects", () => {
+    const parsed = sceneObjectSchema.parse({
+      id: "table", type: "table", x: 100, y: 100, width: 600, height: 300,
+      animationId: "table-fade", duration: 1, delay: 0,
+      title: "Tablo", headers: ["A", "B"],
+      rows: [{ id: "row", cells: ["1", "2"] }],
+      color: "#25314a", headerColor: "#4c67f2", backgroundColor: "#ffffff", fontSize: 16,
+    });
+    expect(parsed).toMatchObject({
+      type: "table",
+      borderStyle: "solid",
+      borderColor: "#e8ebf2",
+      borderWidth: 1,
+      cellBackgroundColor: "#ffffff",
+      zebraBackgroundColor: "#f6f8fc",
+    });
+  });
+
   it("validates audio objects and fills volume and loop defaults", () => {
     const parsed = sceneObjectSchema.parse({
       id: "audio", type: "audio", x: 0, y: 0, width: 40, height: 32,

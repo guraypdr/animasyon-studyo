@@ -464,6 +464,25 @@ function TableFields({ object, update }: { object: TableObject; update: (id: str
       <Field label="Arka plan"><input type="color" value={object.backgroundColor} onChange={event => update(object.id, { backgroundColor: event.target.value })} /></Field>
       <Field label="Yazı boyutu"><input type="number" min="10" max="48" value={object.fontSize} onChange={event => update(object.id, { fontSize: Number(event.target.value) })} /></Field>
     </div>
+    <div className="field-row">
+      <Field label="Hücre rengi"><input type="color" value={object.cellBackgroundColor} onChange={event => update(object.id, { cellBackgroundColor: event.target.value })} /></Field>
+      <Field label="Zebra satır rengi"><input type="color" value={object.zebraBackgroundColor} onChange={event => update(object.id, { zebraBackgroundColor: event.target.value })} /></Field>
+    </div>
+    <div className="field-row">
+      <Field label="Kenarlık tipi">
+        <select value={object.borderStyle} onChange={event => update(object.id, { borderStyle: event.target.value })}>
+          <option value="none">Yok</option>
+          <option value="solid">Düz</option>
+          <option value="dashed">Kesikli</option>
+          <option value="dotted">Noktalı</option>
+          <option value="double">Çift</option>
+        </select>
+      </Field>
+      <Field label="Kenarlık kalınlığı">
+        <LiveNumberInput label="Tablo kenarlık kalınlığı" value={object.borderWidth} min={0} max={8} onCommit={value => update(object.id, { borderWidth: value })} />
+      </Field>
+    </div>
+    {object.borderStyle !== "none" && <Field label="Kenarlık rengi"><input type="color" value={object.borderColor} onChange={event => update(object.id, { borderColor: event.target.value })} /></Field>}
     <label className="check-field"><input type="checkbox" checked={object.striped} onChange={event => update(object.id, { striped: event.target.checked })} /> Satırlarda zebra deseni kullan</label>
     <div className="data-heading"><span>SÜTUNLAR ({object.headers.length}/8)</span><button className="text-button" disabled={object.headers.length >= 8} onClick={addColumn}>+ Sütun</button></div>
     <div className="table-row-editors">{object.headers.map((header, index) => <div className="table-row-editor" key={`column-${index}`}>

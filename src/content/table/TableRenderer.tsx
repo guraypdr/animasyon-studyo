@@ -23,6 +23,11 @@ export function TableRenderer({
   const cellPadding = compact ? "4px 7px" : "7px 9px";
   const headerText = getContrastText(object.headerColor);
   const striped = object.striped !== false;
+  const borderStyle = object.borderStyle ?? "solid";
+  const borderColor = object.borderColor ?? "#e8ebf2";
+  const borderWidth = object.borderWidth ?? 1;
+  const cellBackgroundColor = object.cellBackgroundColor ?? "#ffffff";
+  const zebraBackgroundColor = object.zebraBackgroundColor ?? "#f6f8fc";
   const columnsMode = object.animationId === "table-columns";
   const rowsMode = object.animationId === "table-rows";
   const cellsMode = object.animationId === "table-cells";
@@ -68,7 +73,10 @@ export function TableRenderer({
                 ? `translateY(${(1 - reveal) * 160}px)`
                 : `translateX(${(1 - headerCellReveal) * 10}px)`;
             const borderOpacity = borderDrawMode ? clamp(progress * (object.headers.length + 1) - index) : 1;
-            return <th key={`${header}-${index}`} style={{ background: object.headerColor, color: headerText, fontWeight: 700, padding: cellPadding, lineHeight: 1.2, textAlign: alignments[index], overflowWrap: "anywhere", borderRight: index === object.headers.length - 1 ? undefined : `1px solid rgba(255,255,255,${borderOpacity * 0.19})`, opacity: clamp(Math.min(headerCellReveal, borderOpacity)), transform: verticalTransform }}>{header}</th>;
+            const headerBorderRight = borderStyle === "none"
+              ? undefined
+              : `${borderWidth}px ${borderStyle} ${borderOpacity > 0 ? borderColor : "transparent"}`;
+            return <th key={`${header}-${index}`} style={{ background: object.headerColor, color: headerText, fontWeight: 700, padding: cellPadding, lineHeight: 1.2, textAlign: alignments[index], overflowWrap: "anywhere", borderRight: index === object.headers.length - 1 ? undefined : headerBorderRight, opacity: clamp(Math.min(headerCellReveal, borderOpacity)), transform: verticalTransform }}>{header}</th>;
           })}</tr>
         </thead>
         <tbody>
@@ -96,7 +104,10 @@ export function TableRenderer({
                   : columnsVerticalUpMode
                     ? `translateY(${(1 - cellProgress) * 160}px)`
                     : columnsMode || columnsWaveMode ? `translateX(${(1 - cellProgress) * 10}px)` : undefined;
-                return <td key={`${row.id}-${cellIndex}`} style={{ background: rowIndex % 2 === 0 || !striped ? "#fff" : "#f6f8fc", padding: cellPadding, lineHeight: 1.2, textAlign: alignments[cellIndex], borderBottom: `1px solid rgba(232,235,242,${borderOpacity})`, borderRight: cellIndex === row.cells.length - 1 ? undefined : `1px solid rgba(237,240,245,${borderOpacity})`, overflowWrap: "anywhere", verticalAlign: "middle", opacity: clamp(Math.min(reveal, cellProgress, borderOpacity)), transform: verticalTransform }}>{cell}</td>;
+                const rowBackground = rowIndex % 2 === 0 || !striped ? cellBackgroundColor : zebraBackgroundColor;
+                const borderBottom = borderStyle === "none" ? undefined : `${borderWidth}px ${borderStyle} ${borderOpacity > 0 ? borderColor : "transparent"}`;
+                const borderRight = borderStyle === "none" || cellIndex === row.cells.length - 1 ? undefined : `${borderWidth}px ${borderStyle} ${borderOpacity > 0 ? borderColor : "transparent"}`;
+                return <td key={`${row.id}-${cellIndex}`} style={{ background: rowBackground, padding: cellPadding, lineHeight: 1.2, textAlign: alignments[cellIndex], borderBottom, borderRight, overflowWrap: "anywhere", verticalAlign: "middle", opacity: clamp(Math.min(reveal, cellProgress, borderOpacity)), transform: verticalTransform }}>{cell}</td>;
               })}
             </tr>;
           })}
