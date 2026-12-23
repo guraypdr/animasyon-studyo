@@ -14,6 +14,7 @@ const chart: ChartObject = {
   chartType: "column",
   animationId: "chart-rise-sequence", duration: 1, delay: 0, holdDuration: 2,
   preAnimationVisibility: "hidden", endBehavior: "hold", exitAnimationId: "fade", exitDuration: 0.8, exitDelay: 0, easingType: "ease-in-out", title: "Test",
+  titleAnimationId: "none", axisAnimationId: "none", captionAnimationId: "none",
   minValue: 0, maxValue: 100, autoScale: true, color: "#000000",
   data: [{ id: "a", label: "A", value: 10 }, { id: "b", label: "B", value: 20 }],
 };

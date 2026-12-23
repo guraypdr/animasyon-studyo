@@ -162,6 +162,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...base, type, animationId: "chart-rise-sequence", x: 250, y: 135, width: 780, height: 450,
         chartType: "column",
         title: "Dönemlere göre başarı", minValue: 0, maxValue: 100, autoScale: true, color: "#5578f6",
+        titleAnimationId: "none",
+        axisAnimationId: "none",
+        captionAnimationId: "none",
         data: [
           { id: uid("data"), label: "2022", value: 42 },
           { id: uid("data"), label: "2023", value: 68 },

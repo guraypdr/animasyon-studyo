@@ -3,6 +3,19 @@ import { DEFAULT_SCENE_BACKGROUND, DEFAULT_SCENE_TRANSITION, projectSchema, scen
 import { sceneObjectSchema } from "./project";
 
 describe("scene background and transition schema", () => {
+  it("fills separate chart text animation defaults for older charts", () => {
+    const parsed = sceneObjectSchema.parse({
+      id: "chart", type: "chart", x: 100, y: 100, width: 600, height: 400,
+      chartType: "column", animationId: "chart-rise-sequence", duration: 1, delay: 0,
+      title: "Grafik", minValue: 0, maxValue: 100, autoScale: true, color: "#5578f6",
+      data: [{ id: "a", label: "A", value: 30 }, { id: "b", label: "B", value: 70 }],
+    });
+    expect(parsed).toMatchObject({
+      titleAnimationId: "none",
+      axisAnimationId: "none",
+      captionAnimationId: "none",
+    });
+  });
   it("fills table border and cell color defaults for older projects", () => {
     const parsed = sceneObjectSchema.parse({
       id: "table", type: "table", x: 100, y: 100, width: 600, height: 300,

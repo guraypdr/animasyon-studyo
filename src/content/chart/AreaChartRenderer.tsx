@@ -3,6 +3,7 @@ import type { AnimationVisual } from "../../animations/types";
 import { easeProgress } from "../../animations/createAnimation";
 import type { ChartObject } from "../../schemas/project";
 import { getChartDomain } from "./domain";
+import { getAxisProgress, getCaptionProgress, getTitleAnimationStyle } from "./textAnimation";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -40,10 +41,11 @@ export function AreaChartRenderer({
   const fillProgress = twoStage ? easeProgress(clamp((progress - 0.4) / 0.6)) : (visual.revealed ?? progress);
   const fullHeight = Math.max(0, baselineY - top);
   const clipHeight = fullHeight * fillProgress;
+  const titleStyle = getTitleAnimationStyle(object, progress);
 
   return (
     <div style={{ ...style, padding: "14px 22px 4px", borderRadius: 18, background: "rgba(255,255,255,.94)", boxShadow: "0 18px 50px #25365d14", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div style={{ fontSize: 22, fontWeight: 700, padding: "0 0 8px", color: "#17233d" }}>{object.title}</div>
+      <div style={{ fontSize: 22, fontWeight: 700, padding: "0 0 8px", color: "#17233d", opacity: titleStyle.opacity, transform: titleStyle.transform, transformOrigin: "left center" }}>{object.title}</div>
       <svg viewBox="0 0 720 360" preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", minHeight: 0, overflow: "hidden" }} role="img" aria-label={`${object.title}, alan grafiği`}>
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -57,7 +59,8 @@ export function AreaChartRenderer({
         {[0, 1, 2, 3, 4].map(index => {
           const y = bottom - index * (bottom - top) / 4;
           const value = min + span * index / 4;
-          return <g key={index}>
+          const axisProgress = getAxisProgress(object, progress, index);
+          return <g key={index} opacity={axisProgress}>
             <line x1="62" x2="708" y1={y} y2={y} stroke="#e9edf4" strokeDasharray="4 7" />
             <text x="54" y={y + 4} textAnchor="end" fill="#8892a6" fontSize="12">{value.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}</text>
           </g>;
@@ -82,10 +85,11 @@ export function AreaChartRenderer({
             ? clamp((lineProgress * points.length - index) * 2)
             : clamp((clipHeight - Math.abs(baselineY - point.y)) / 22 + 0.35);
           const label = point.label.length > 10 ? `${point.label.slice(0, 9)}…` : point.label;
+          const captionProgress = getCaptionProgress(object, progress, index, points.length);
           return <g key={point.id} opacity={pointProgress}>
             <circle cx={point.x} cy={point.y} r="8" fill="#fff" stroke={object.color} strokeWidth="4" />
             <text x={point.x} y={Math.max(20, point.y - 14)} textAnchor="middle" fill="#48536a" fontSize="13" fontWeight="700">{Math.round(point.value)}</text>
-            <text x={point.x} y="329" textAnchor="middle" fill="#67738b" fontSize="12">{label}</text>
+            <text x={point.x} y="329" textAnchor="middle" fill="#67738b" fontSize="12" opacity={captionProgress}>{label}</text>
           </g>;
         })}
       </svg>

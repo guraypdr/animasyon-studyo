@@ -50,6 +50,9 @@ export const chartObjectSchema = commonObjectSchema.extend({
   maxValue: z.number(),
   autoScale: z.boolean(),
   color: z.string(),
+  titleAnimationId: z.enum(["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale"]).default("none"),
+  axisAnimationId: z.enum(["none", "fade", "sequence", "slide-up", "slide-down", "draw"]).default("none"),
+  captionAnimationId: z.enum(["none", "fade", "sequence", "slide-left", "slide-right", "scale"]).default("none"),
   data: z.array(z.object({
     id: z.string(),
     label: z.string().max(24),

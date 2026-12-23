@@ -395,6 +395,39 @@ function ChartFields({ object, update }: { object: ChartObject; update: (id: str
       </select>
     </Field>
     <Field label="Grafik başlığı"><input value={object.title} onChange={event => update(object.id, { title: event.target.value })} /></Field>
+    <div className="field-row">
+      <Field label="Başlık animasyonu">
+        <select value={object.titleAnimationId} onChange={event => update(object.id, { titleAnimationId: event.target.value })}>
+          <option value="none">Animasyon yok</option>
+          <option value="fade">Yumuşak belirme</option>
+          <option value="slide-left">Soldan gelsin</option>
+          <option value="slide-right">Sağdan gelsin</option>
+          <option value="slide-up">Yukarıdan gelsin</option>
+          <option value="slide-down">Aşağıdan gelsin</option>
+          <option value="scale">Büyüyerek belirsin</option>
+        </select>
+      </Field>
+      <Field label="Yan ölçek animasyonu">
+        <select value={object.axisAnimationId} onChange={event => update(object.id, { axisAnimationId: event.target.value })}>
+          <option value="none">Animasyon yok</option>
+          <option value="fade">Yumuşak belirme</option>
+          <option value="sequence">Değerler sırayla</option>
+          <option value="slide-up">Yukarıdan gelsin</option>
+          <option value="slide-down">Aşağıdan gelsin</option>
+          <option value="draw">Çizilerek gelsin</option>
+        </select>
+      </Field>
+    </div>
+    <Field label="Alt kategori/etiket animasyonu">
+      <select value={object.captionAnimationId} onChange={event => update(object.id, { captionAnimationId: event.target.value })}>
+        <option value="none">Animasyon yok</option>
+        <option value="fade">Yumuşak belirme</option>
+        <option value="sequence">Etiketler sırayla</option>
+        <option value="slide-left">Soldan gelsin</option>
+        <option value="slide-right">Sağdan gelsin</option>
+        <option value="scale">Büyüyerek belirsin</option>
+      </select>
+    </Field>
     <Field label={chartColorLabels[object.chartType]}><input type="color" value={object.color} onChange={event => update(object.id, { color: event.target.value })} /></Field>
     {isPie
       ? <div className="field-hint">Pasta grafiği her değeri dilim büyüklüğü olarak kullanır; tüm değerler sıfırdan büyük olmalıdır. Eksen ayarları bu türde kullanılmaz.</div>
