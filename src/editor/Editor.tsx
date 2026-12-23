@@ -560,6 +560,9 @@ function TextBoxFields({ object, update }: { object: TextBoxObject; update: (id:
     {object.backgroundMode === "gradient" && <Field label="Gradyan açısı">
       <LiveNumberInput label="Gradyan açısı" value={object.gradientAngle} min={0} max={360} onCommit={value => update(object.id, { gradientAngle: value })} />
     </Field>}
+    <Field label="Köşe yuvarlaklığı (px)">
+      <LiveNumberInput label="Metin kutusu köşe yarıçapı" value={object.borderRadius} min={0} max={200} onCommit={value => update(object.id, { borderRadius: value })} />
+    </Field>
     <label className="check-field">
       <input type="checkbox" checked={object.colorTransitionEnabled} onChange={event => update(object.id, { colorTransitionEnabled: event.target.checked })} />
       Arka plan rengini animasyonla değiştir

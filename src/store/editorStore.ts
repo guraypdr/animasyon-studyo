@@ -191,6 +191,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         colorTransitionEnabled: false,
         colorTransitionEnd: "#9eaeff",
         colorTransitionDuration: 1.2,
+        borderRadius: 26,
         ...DEFAULT_TEXT_BOX,
       };
     } else if (type === "image" || type === "audio") {

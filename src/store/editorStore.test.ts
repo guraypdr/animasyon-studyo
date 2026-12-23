@@ -348,6 +348,7 @@ describe("editor scene navigation", () => {
       colorTransitionEnabled: true,
       colorTransitionEnd: "#ff8a55",
       colorTransitionDuration: 1.5,
+      borderRadius: 26,
     });
     const updated = useEditorStore.getState();
     expect(findObject()).toMatchObject({

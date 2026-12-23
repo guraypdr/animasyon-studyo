@@ -99,6 +99,7 @@ export const textBoxObjectSchema = commonObjectSchema.extend({
   colorTransitionEnabled: z.boolean().default(false),
   colorTransitionEnd: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#9eaeff"),
   colorTransitionDuration: z.number().min(0.2).max(30).default(1.2),
+  borderRadius: z.number().min(0).max(200).default(26),
   text: z.string().max(300).default(DEFAULT_TEXT_BOX.text),
   textColor: z.string().max(30).default(DEFAULT_TEXT_BOX.textColor),
   textFontSize: z.number().min(12).max(120).default(DEFAULT_TEXT_BOX.textFontSize),

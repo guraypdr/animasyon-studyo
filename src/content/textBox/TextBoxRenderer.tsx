@@ -42,7 +42,7 @@ export function TextBoxRenderer({
 }) {
   const drawing = object.animationId === "shape-draw";
   const boxReveal = visual.revealed ?? progress;
-  const radius = Math.min(26, Math.max(10, Math.min(object.width, object.height) * 0.12));
+  const radius = Math.min(object.borderRadius, Math.min(object.width, object.height) / 2);
   const { padX, padY, fittedSize } = getTextBoxTextLayout(object.text, object.textAnimationId, object.textFontSize, object.width, object.height);
   const textPhaseProgress = textProgress === null ? 0 : clamp(textProgress);
   const textVisual = getAnimation(object.textAnimationId)?.evaluate(textPhaseProgress) ?? { opacity: textPhaseProgress };
