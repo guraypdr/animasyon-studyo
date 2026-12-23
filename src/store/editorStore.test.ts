@@ -393,7 +393,7 @@ describe("editor scene navigation", () => {
     before.addObject("shape");
     const state = useEditorStore.getState();
     const shape = state.project.scenes.find(scene => scene.id === state.activeSceneId)!.objects.find(object => object.id === state.selectedId);
-    expect(shape).toMatchObject({ type: "shape", shapeKind: "star", animationId: "shape-fade-scale" });
+    expect(shape).toMatchObject({ type: "shape", shapeKind: "star", fillMode: "filled", animationId: "shape-fade-scale" });
     expect(shape && "text" in shape).toBe(false);
     useEditorStore.setState(before);
   });

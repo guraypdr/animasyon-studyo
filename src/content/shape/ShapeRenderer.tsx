@@ -55,6 +55,7 @@ export function ShapeRenderer({
   const circleDrawing = object.animationId === "shape-circle-draw";
   const squareDrawing = object.animationId === "shape-square-draw";
   const drawProgress = visual.revealed ?? progress;
+  const outlineShape = !isStrokeShape(object.shapeKind) && object.fillMode === "outline";
   const safeId = object.id.replace(/[^a-zA-Z0-9_-]/g, "");
   const svgStyle: CSSProperties = { width: "100%", height: "100%", display: "block", overflow: "hidden" };
 
@@ -89,7 +90,13 @@ export function ShapeRenderer({
   return (
     <div style={{ ...style, display: "flex" }}>
       <svg viewBox="0 0 200 200" preserveAspectRatio="none" style={svgStyle} role="img" aria-label={label}>
-        {circleDrawing || squareDrawing || outlineDrawing ? (
+        {outlineShape ? (
+          object.shapeKind === "circle"
+            ? <circle cx="100" cy="100" r="86" fill="none" stroke={object.color} strokeWidth={object.strokeWidth} pathLength="100" strokeDasharray={circleDrawing || outlineDrawing ? "100" : undefined} strokeDashoffset={circleDrawing || outlineDrawing ? 100 * (1 - drawProgress) : undefined} strokeLinecap="round" />
+            : object.shapeKind === "rounded-rectangle"
+              ? <rect x="22" y="38" width="156" height="124" rx="26" fill="none" stroke={object.color} strokeWidth={object.strokeWidth} pathLength="100" strokeDasharray={squareDrawing || outlineDrawing ? "100" : undefined} strokeDashoffset={squareDrawing || outlineDrawing ? 100 * (1 - drawProgress) : undefined} strokeLinecap="round" />
+              : <path d={solidShapePaths[object.shapeKind]} fill="none" stroke={object.color} strokeWidth={object.strokeWidth} strokeLinejoin="round" strokeLinecap="round" pathLength="100" strokeDasharray={drawing || outlineDrawing ? "100" : undefined} strokeDashoffset={drawing || outlineDrawing ? 100 * (1 - drawProgress) : undefined} />
+        ) : circleDrawing || squareDrawing || outlineDrawing ? (
           <DrawOutlineShape kind={object.shapeKind} color={object.color} progress={drawProgress} />
         ) : drawing ? <>
           <defs>

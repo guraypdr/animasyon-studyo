@@ -209,7 +209,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     } else {
       object = {
         ...base, type, animationId: "shape-fade-scale", x: 510, y: 260, width: 200, height: 200,
-        shapeKind: "star", color: "#5578f6", strokeWidth: 10,
+        shapeKind: "star", fillMode: "filled", color: "#5578f6", strokeWidth: 10,
       };
     }
     const parsed = sceneObjectSchema.safeParse(object);

@@ -149,7 +149,7 @@ describe("animation registry", () => {
     const shape = {
       id: "shape", type: "shape", x: 100, y: 100, width: 200, height: 200,
       animationId: "shape-fade-scale", duration: 1.5, delay: 0,
-      shapeKind: "star", color: "#5578f6", strokeWidth: 10,
+      shapeKind: "star", fillMode: "outline", color: "#5578f6", strokeWidth: 10,
     };
     const parsed = sceneObjectSchema.safeParse(shape);
     expect(parsed.success).toBe(true);

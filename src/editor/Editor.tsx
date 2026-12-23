@@ -611,8 +611,16 @@ function ShapeFields({ object, update }: { object: ShapeObject; update: (id: str
       </select>
     </Field>
     <Field label="Renk"><input type="color" value={object.color} onChange={event => update(object.id, { color: event.target.value })} /></Field>
+    {!strokeBased && <Field label="Şekil görünümü">
+      <select value={object.fillMode} onChange={event => update(object.id, { fillMode: event.target.value as "filled" | "outline" })}>
+        <option value="filled">Dolgulu</option>
+        <option value="outline">Boş / yalnızca kenarlık</option>
+      </select>
+    </Field>}
     {strokeBased
       ? <Field label="Çizgi kalınlığı"><input type="number" min="2" max="32" value={object.strokeWidth} onChange={event => update(object.id, { strokeWidth: Number(event.target.value) })} /></Field>
+      : object.fillMode === "outline"
+        ? <Field label="Kenar kalınlığı"><input type="number" min="2" max="32" value={object.strokeWidth} onChange={event => update(object.id, { strokeWidth: Number(event.target.value) })} /></Field>
       : <div className="field-hint">Bu şekil dolgulu çizilir. Çizgi kalınlığı yalnızca çizgi ve ikon türlerinde kullanılır.</div>}
   </>;
 }

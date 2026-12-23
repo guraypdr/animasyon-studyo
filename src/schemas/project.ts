@@ -96,6 +96,7 @@ export const DEFAULT_TEXT_BOX = {
 export const shapeObjectSchema = commonObjectSchema.extend({
   type: z.literal("shape"),
   shapeKind: z.enum(shapeKindIds),
+  fillMode: z.enum(["filled", "outline"]).default("filled"),
   color: z.string(),
   strokeWidth: z.number().min(2).max(32),
 });
