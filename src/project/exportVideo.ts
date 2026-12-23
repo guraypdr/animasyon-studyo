@@ -1,0 +1,44 @@
+import type { Project } from "../schemas/project";
+
+type ExportStatus = "queued" | "rendering" | "done" | "error";
+type RenderJobStatus = {
+  status: ExportStatus;
+  progress: number;
+  error?: string;
+  fileName: string;
+};
+
+const pause = (milliseconds: number) => new Promise(resolve => window.setTimeout(resolve, milliseconds));
+
+async function responseError(response: Response) {
+  const body = await response.json().catch(() => null) as { error?: string } | null;
+  return body?.error ?? `Dışa aktarma isteği başarısız oldu (${response.status}).`;
+}
+
+export async function exportProjectVideo(project: Project, onProgress: (progress: number, status: ExportStatus) => void) {
+  const createResponse = await fetch("/api/render", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(project),
+  });
+  if (!createResponse.ok) throw new Error(await responseError(createResponse));
+  const { jobId } = await createResponse.json() as { jobId: string };
+  if (!jobId) throw new Error("Render sunucusu iş kimliği döndürmedi.");
+
+  while (true) {
+    await pause(700);
+    const statusResponse = await fetch(`/api/render/${jobId}`);
+    if (!statusResponse.ok) throw new Error(await responseError(statusResponse));
+    const status = await statusResponse.json() as RenderJobStatus;
+    onProgress(status.progress, status.status);
+    if (status.status === "error") throw new Error(status.error ?? "MP4 oluşturulamadı.");
+    if (status.status !== "done") continue;
+
+    const fileResponse = await fetch(`/api/render/${jobId}/file`);
+    if (!fileResponse.ok) throw new Error(await responseError(fileResponse));
+    return {
+      blob: await fileResponse.blob(),
+      fileName: status.fileName || "animasyon-projesi.mp4",
+    };
+  }
+}
