@@ -40,6 +40,10 @@ describe("animation registry", () => {
     expect(getAnimation("shape-center-expand")?.evaluate(0).scaleX).toBeCloseTo(0.08);
     expect(getAnimation("shape-spin-reverse")?.evaluate(0).rotation).toBe(140);
     expect(getAnimation("shape-spiral")?.evaluate(1).rotation).toBe(0);
+    expect(listAnimations("image")).toHaveLength(10);
+    expect(getAnimation("image-blur-clear")?.evaluate(0).blur).toBe(18);
+    expect(getAnimation("image-mask-left")).toBeDefined();
+    expect(getAnimation("image-3d-turn")).toBeDefined();
     expect(getAnimation("shape-draw")?.evaluate(0.5).revealed).toBe(0.5);
     const boxOpen = getAnimation("shape-box-open")?.evaluate(0.25);
     expect(boxOpen?.scaleX).toBeCloseTo(0.2);
