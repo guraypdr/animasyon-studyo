@@ -72,4 +72,16 @@ export const shapeAnimations = [
     const eased = easeOutCubic(p);
     return { opacity: easeOutCubic(p), rotation: 320 * (1 - eased), scale: 0.45 + 0.55 * eased };
   }, "↻"),
+  createAnimation("shape-circle-draw", "Daire çizilerek oluşsun", "shape", "Daire çevresi boyunca çizilerek oluşturulur.", p => ({
+    opacity: clampProgress(p * 4),
+    revealed: clampProgress(p),
+  }), "◯"),
+  createAnimation("shape-square-draw", "Kare çizilerek oluşsun", "shape", "Kare veya yuvarlatılmış dikdörtgen kenarları çizilerek oluşturulur.", p => ({
+    opacity: clampProgress(p * 4),
+    revealed: clampProgress(p),
+  }), "▢"),
+  createAnimation("shape-draw-outline", "Kenarları çizilerek oluşsun", "shape", "Dolgulu şekil önce kenar çizgisiyle oluşur, ardından iç dolgusu belirir.", p => ({
+    opacity: clampProgress(p * 4),
+    revealed: clampProgress(p),
+  }), "✎"),
 ];

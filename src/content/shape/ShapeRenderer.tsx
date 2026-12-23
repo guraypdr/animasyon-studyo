@@ -12,6 +12,32 @@ function FilledShape({ kind, color }: { kind: SolidShapeKind; color: string }) {
   return <path d={solidShapePaths[kind]} fill={color} strokeLinejoin="round" />;
 }
 
+function DrawOutlineShape({ kind, color, progress }: { kind: SolidShapeKind; color: string; progress: number }) {
+  const outlineProgress = clamp(progress);
+  if (kind === "circle") {
+    return (
+      <>
+        <circle cx="100" cy="100" r="86" fill={outlineProgress > 0.72 ? color : "none"} opacity={outlineProgress > 0.72 ? clamp((outlineProgress - 0.72) / 0.28) : 0} />
+        <circle cx="100" cy="100" r="86" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - clamp(outlineProgress / 0.72))} />
+      </>
+    );
+  }
+  if (kind === "rounded-rectangle") {
+    return (
+      <>
+        <rect x="22" y="38" width="156" height="124" rx="26" fill={outlineProgress > 0.72 ? color : "none"} opacity={outlineProgress > 0.72 ? clamp((outlineProgress - 0.72) / 0.28) : 0} />
+        <rect x="22" y="38" width="156" height="124" rx="26" fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - clamp(outlineProgress / 0.72))} />
+      </>
+    );
+  }
+  return (
+    <>
+      <path d={solidShapePaths[kind]} fill={outlineProgress > 0.72 ? color : "none"} opacity={outlineProgress > 0.72 ? clamp((outlineProgress - 0.72) / 0.28) : 0} />
+      <path d={solidShapePaths[kind]} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - clamp(outlineProgress / 0.72))} />
+    </>
+  );
+}
+
 export function ShapeRenderer({
   object,
   style,
@@ -25,6 +51,9 @@ export function ShapeRenderer({
 }) {
   const label = getShapeLabel(object.shapeKind);
   const drawing = object.animationId === "shape-draw";
+  const outlineDrawing = object.animationId === "shape-draw-outline";
+  const circleDrawing = object.animationId === "shape-circle-draw";
+  const squareDrawing = object.animationId === "shape-square-draw";
   const drawProgress = visual.revealed ?? progress;
   const safeId = object.id.replace(/[^a-zA-Z0-9_-]/g, "");
   const svgStyle: CSSProperties = { width: "100%", height: "100%", display: "block", overflow: "hidden" };
@@ -60,7 +89,9 @@ export function ShapeRenderer({
   return (
     <div style={{ ...style, display: "flex" }}>
       <svg viewBox="0 0 200 200" preserveAspectRatio="none" style={svgStyle} role="img" aria-label={label}>
-        {drawing ? <>
+        {circleDrawing || squareDrawing || outlineDrawing ? (
+          <DrawOutlineShape kind={object.shapeKind} color={object.color} progress={drawProgress} />
+        ) : drawing ? <>
           <defs>
             <clipPath id={clipId}>
               <rect x="0" y="0" width={200 * clipProgress} height="200" />

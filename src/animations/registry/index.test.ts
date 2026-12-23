@@ -14,7 +14,7 @@ describe("animation registry", () => {
     expect(listAnimations("chart", "horizontal-bar")).toHaveLength(4);
     expect(listAnimations("chart", "pie")).toHaveLength(4);
     expect(listAnimations("table")).toHaveLength(13);
-    expect(listAnimations("shape")).toHaveLength(15);
+    expect(listAnimations("shape")).toHaveLength(18);
     expect(getAnimation("text-slide-left")?.evaluate(0).translateX).toBe(-180);
     expect(getAnimation("text-words-slide")?.evaluate(0)).toMatchObject({ opacity: 1, revealed: 0 });
     expect(getAnimation("text-words-slide")?.evaluate(1).revealed).toBe(1);
@@ -53,6 +53,9 @@ describe("animation registry", () => {
     expect(getAnimation("shape-center-expand")?.evaluate(0).scaleX).toBeCloseTo(0.08);
     expect(getAnimation("shape-spin-reverse")?.evaluate(0).rotation).toBe(140);
     expect(getAnimation("shape-spiral")?.evaluate(1).rotation).toBe(0);
+    expect(getAnimation("shape-circle-draw")?.evaluate(1).revealed).toBe(1);
+    expect(getAnimation("shape-square-draw")?.evaluate(0.5).revealed).toBe(0.5);
+    expect(getAnimation("shape-draw-outline")?.evaluate(1).revealed).toBe(1);
     expect(listAnimations("image")).toHaveLength(10);
     expect(getAnimation("image-blur-clear")?.evaluate(0).blur).toBe(18);
     expect(getAnimation("image-mask-left")).toBeDefined();
