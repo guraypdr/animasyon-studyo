@@ -47,3 +47,16 @@ export async function exportProjectVideo(project: Project, onProgress: (progress
     };
   }
 }
+
+export async function exportStillFrame(project: Project, frame: number) {
+  const response = await fetch("/api/render-still", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ project, frame }),
+  });
+  if (!response.ok) throw new Error(await responseError(response));
+  return {
+    blob: await response.blob(),
+    fileName: "sahne-kare-4k.png",
+  };
+}

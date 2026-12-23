@@ -1,5 +1,5 @@
 import { bundle } from "@remotion/bundler";
-import { ensureBrowser, renderMedia, selectComposition } from "@remotion/renderer";
+import { ensureBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { access, mkdtemp, rm, stat } from "node:fs/promises";
@@ -170,6 +170,70 @@ export function remotionExportPlugin(): Plugin {
         }
 
         void (async () => {
+          if (request.method === "POST" && url === "/api/render-still") {
+            let body: unknown;
+            try {
+              body = await readJsonBody(request);
+            } catch (error) {
+              sendJson(response, 400, { error: error instanceof Error ? error.message : "Kare verileri okunamadı." });
+              return;
+            }
+            const payload = body && typeof body === "object"
+              ? body as { project?: unknown; frame?: unknown }
+              : null;
+            const parsed = projectSchema.safeParse(payload?.project);
+            const frame = typeof payload?.frame === "number" && Number.isFinite(payload.frame)
+              ? Math.max(0, Math.floor(payload.frame))
+              : null;
+            if (!parsed.success || frame === null) {
+              sendJson(response, 400, { error: "Kare dışa aktarma verileri geçersiz." });
+              return;
+            }
+            const tempDirectory = await mkdtemp(join(tmpdir(), "animasyon-studyo-still-"));
+            try {
+              const serveUrl = await getServeUrl();
+              const browserExecutable = await ensureRenderBrowser();
+              const inputProps = { project: parsed.data };
+              const composition = await selectComposition({
+                serveUrl,
+                id: "AnimatedProject",
+                inputProps,
+                browserExecutable,
+                logLevel: "error",
+              });
+              const outputPath = join(tempDirectory, "sahne-kare.png");
+              await renderStill({
+                composition,
+                inputProps,
+                serveUrl,
+                browserExecutable,
+                output: outputPath,
+                frame,
+                scale: 1,
+                imageFormat: "png",
+                logLevel: "error",
+              });
+              const fileInfo = await stat(outputPath);
+              response.statusCode = 200;
+              response.setHeader("Content-Type", "image/png");
+              response.setHeader("Content-Length", fileInfo.size);
+              response.setHeader("Content-Disposition", 'attachment; filename="sahne-kare-4k.png"');
+              const stream = createReadStream(outputPath);
+              stream.on("close", () => {
+                void rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);
+              });
+              stream.on("error", () => {
+                if (!response.headersSent) response.statusCode = 500;
+                response.end();
+              });
+              stream.pipe(response);
+            } catch (error) {
+              await rm(tempDirectory, { recursive: true, force: true }).catch(() => undefined);
+              throw error;
+            }
+            return;
+          }
+
           if (request.method === "POST" && url === "/api/render") {
             let body: unknown;
             try {

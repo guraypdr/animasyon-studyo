@@ -14,7 +14,7 @@ import { downloadProject, readProjectFile } from "../project/projectRepository";
 import { fitSingleLineSize, fitTextSize } from "../utils/layout";
 import { frameFromClientX, updateClipTiming, type ClipEdge } from "../timeline/clipMath";
 import { moveObjectRect, resizeObjectRect, type ResizeHandle } from "./canvasGeometry";
-import { exportProjectVideo } from "../project/exportVideo";
+import { exportProjectVideo, exportStillFrame } from "../project/exportVideo";
 import { addColumnWidths, getColumnAlignments, getColumnWidths, removeColumnWidths, resizeColumnWidths, type ColumnAlignment } from "../content/table/layout";
 import { getShapeLabel, isStrokeShape, shapeKindCatalog, type ShapeKind } from "../content/shape/catalog";
 
@@ -1037,6 +1037,20 @@ export function Editor() {
     if (canvasGestureRef.current) endTransaction();
     canvasGestureRef.current = null;
   };
+  const onExportStill = async () => {
+    setProjectError("");
+    try {
+      const { blob, fileName } = await exportStillFrame(project, currentFrame);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = fileName;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (error) {
+      setProjectError(error instanceof Error ? error.message : "Kare dışa aktarma başarısız oldu.");
+    }
+  };
   const onExport = async () => {
     setExporting(true);
     setExportProgress(0);
@@ -1082,6 +1096,7 @@ export function Editor() {
           </select>
           <button className="secondary-button" onClick={() => fileInput.current?.click()}>Projeyi aç</button>
           <button className="secondary-button" onClick={() => downloadProject(project)}>JSON indir</button>
+          <button className="secondary-button" onClick={() => void onExportStill()} title="Oynatıcıdaki seçili kareyi 4K PNG olarak indir">Kare indir</button>
           <button className="primary-button" disabled={exporting} onClick={() => void onExport()} title="Projedeki tüm sahneleri MP4 olarak dışa aktar">
             {exporting ? `Hazırlanıyor %${Math.round(exportProgress * 100)}` : "MP4 indir"} <span>{exporting ? "…" : "↗"}</span>
           </button>
