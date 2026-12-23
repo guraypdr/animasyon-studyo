@@ -236,6 +236,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       fit: "contain" as const,
       opacity: 1,
       borderRadius: 0,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      blur: 0,
     };
     const parsed = sceneObjectSchema.safeParse(object);
     if (!parsed.success) {

@@ -108,6 +108,10 @@ export const imageObjectSchema = commonObjectSchema.extend({
   fit: z.enum(["cover", "contain", "fill"]).default("cover"),
   opacity: z.number().min(0).max(1).default(1),
   borderRadius: z.number().min(0).max(200).default(0),
+  brightness: z.number().min(0).max(200).default(100),
+  contrast: z.number().min(0).max(200).default(100),
+  saturation: z.number().min(0).max(200).default(100),
+  blur: z.number().min(0).max(30).default(0),
 });
 
 export const audioObjectSchema = commonObjectSchema.extend({

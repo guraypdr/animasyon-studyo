@@ -27,6 +27,10 @@ describe("scene background and transition schema", () => {
       fit: "cover",
       opacity: 1,
       borderRadius: 0,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      blur: 0,
     });
     expect(sceneObjectSchema.safeParse({
       ...parsed,

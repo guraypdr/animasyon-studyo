@@ -21,6 +21,7 @@ export function ImageRenderer({
           objectFit: object.fit,
           objectPosition: "center",
           opacity: object.opacity,
+          filter: `brightness(${object.brightness}%) contrast(${object.contrast}%) saturate(${object.saturation}%) blur(${object.blur}px)`,
           userSelect: "none",
           pointerEvents: "none",
         }}

@@ -508,6 +508,14 @@ function ImageFields({ object, update }: { object: ImageObject; update: (id: str
       <Field label="Opaklık (%)"><LiveNumberInput label="Görsel opaklığı" value={Math.round(object.opacity * 100)} min={0} max={100} onCommit={value => update(object.id, { opacity: value / 100 })} /></Field>
       <Field label="Köşe yarıçapı"><LiveNumberInput label="Görsel köşe yarıçapı" value={object.borderRadius} min={0} max={200} onCommit={value => update(object.id, { borderRadius: value })} /></Field>
     </div>
+    <div className="field-row">
+      <Field label="Parlaklık (%)"><LiveNumberInput label="Görsel parlaklığı" value={object.brightness} min={0} max={200} onCommit={value => update(object.id, { brightness: value })} /></Field>
+      <Field label="Kontrast (%)"><LiveNumberInput label="Görsel kontrastı" value={object.contrast} min={0} max={200} onCommit={value => update(object.id, { contrast: value })} /></Field>
+    </div>
+    <div className="field-row">
+      <Field label="Doygunluk (%)"><LiveNumberInput label="Görsel doygunluğu" value={object.saturation} min={0} max={200} onCommit={value => update(object.id, { saturation: value })} /></Field>
+      <Field label="Bulanıklık (px)"><LiveNumberInput label="Görsel bulanıklığı" value={object.blur} min={0} max={30} onCommit={value => update(object.id, { blur: value })} /></Field>
+    </div>
   </>;
 }
 
