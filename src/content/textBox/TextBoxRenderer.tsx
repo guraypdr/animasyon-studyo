@@ -65,7 +65,7 @@ export function TextBoxRenderer({
             >
               {isWordCarouselAnimation(object.textAnimationId)
                 ? <WordCarousel content={object.text} progress={textPhaseProgress} reverse={object.textAnimationId === WORDS_SLIDE_REVERSE_ANIMATION_ID} />
-                : visibleText}
+                : <>{visibleText}{object.textAnimationId === "text-typewriter-caret" && textPhaseProgress < 1 ? <span style={{ display: "inline-block", width: "0.08em", height: "1em", marginLeft: "0.06em", background: "currentColor", verticalAlign: "-0.12em", opacity: Math.floor(textPhaseProgress * 10) % 2 === 0 ? 1 : 0 }}> </span> : null}</>}
               {object.textAnimationId === "text-underline" && (
                 <div style={{ height: 4, width: `${(textVisual.underline ?? 0) * 100}%`, background: object.textColor, marginTop: 6, borderRadius: 4 }} />
               )}

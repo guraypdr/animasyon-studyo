@@ -135,6 +135,9 @@ describe("text box object", () => {
   it("reveals words and letters inside the box with the shared text logic", () => {
     expect(getVisibleText("Merhaba dünya", "text-words", 0.5)).toBe("Merhaba ");
     expect(getVisibleText("abc", "text-letters", 0.3)).toBe("a");
+    expect(getVisibleText("abc", "text-typewriter-caret", 0.3)).toBe("a");
+    expect(getVisibleText("abc", "text-words-wave", 0.5)).toBe("ab");
+    expect(getVisibleText("abc", "text-letters-random", 1)).toBe("abc");
     expect(getVisibleText("abc", "text-scale", 0)).toBe("abc");
   });
 

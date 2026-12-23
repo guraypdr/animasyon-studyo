@@ -5,8 +5,8 @@ import { shouldHideBeforeAnimation } from "../visibility";
 
 describe("animation registry", () => {
   it("lists the built-in animation modules by content type", () => {
-    expect(listAnimations("text")).toHaveLength(11);
-    expect(listAnimations("number")).toHaveLength(7);
+    expect(listAnimations("text")).toHaveLength(19);
+    expect(listAnimations("number")).toHaveLength(14);
     expect(listAnimations("chart")).toHaveLength(12);
     expect(listAnimations("chart", "column")).toHaveLength(4);
     expect(listAnimations("chart", "line")).toHaveLength(2);
@@ -19,6 +19,14 @@ describe("animation registry", () => {
     expect(getAnimation("text-words-slide")?.evaluate(0)).toMatchObject({ opacity: 1, revealed: 0 });
     expect(getAnimation("text-words-slide")?.evaluate(1).revealed).toBe(1);
     expect(getAnimation("text-words-slide-reverse")).toMatchObject({ category: "text", name: "Kelimeler sırayla kayarak (ters yön)" });
+    expect(getAnimation("text-slide-up")?.evaluate(0).translateY).toBe(-180);
+    expect(getAnimation("text-slide-down")?.evaluate(0).translateY).toBe(180);
+    expect(getAnimation("text-blur")?.evaluate(0).blur).toBe(14);
+    expect(getAnimation("text-scale-rotate")?.evaluate(0).rotation).toBe(-12);
+    expect(getAnimation("number-slide-up")?.evaluate(0).translateY).toBe(-80);
+    expect(getAnimation("number-digital")).toMatchObject({ category: "number", name: "Dijital sayaç" });
+    expect(getAnimation("number-random-target")?.evaluate(1).revealed).toBe(1);
+    expect(getAnimation("number-digits-scroll")).toBeDefined();
     expect(getAnimation("shape-draw")?.evaluate(0.5).revealed).toBe(0.5);
     const boxOpen = getAnimation("shape-box-open")?.evaluate(0.25);
     expect(boxOpen?.scaleX).toBeCloseTo(0.2);

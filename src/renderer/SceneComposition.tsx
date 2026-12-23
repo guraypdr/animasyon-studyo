@@ -53,6 +53,7 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
     transform,
     transformOrigin: "center",
     clipPath: visual.clip,
+    filter: visual.blur ? `blur(${visual.blur}px)` : undefined,
     overflow: "hidden",
     color: object.type === "chart"
       ? "#17233d"

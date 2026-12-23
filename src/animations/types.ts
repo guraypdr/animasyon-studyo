@@ -12,6 +12,7 @@ export type AnimationVisual = {
   revealed?: number;
   underline?: number;
   rotation?: number;
+  blur?: number;
 };
 
 export type AnimationDefinition = {
