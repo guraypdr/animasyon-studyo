@@ -13,7 +13,7 @@ describe("animation registry", () => {
     expect(listAnimations("chart", "area")).toHaveLength(4);
     expect(listAnimations("chart", "horizontal-bar")).toHaveLength(4);
     expect(listAnimations("chart", "pie")).toHaveLength(4);
-    expect(listAnimations("table")).toHaveLength(7);
+    expect(listAnimations("table")).toHaveLength(13);
     expect(listAnimations("shape")).toHaveLength(15);
     expect(getAnimation("text-slide-left")?.evaluate(0).translateX).toBe(-180);
     expect(getAnimation("text-words-slide")?.evaluate(0)).toMatchObject({ opacity: 1, revealed: 0 });
@@ -31,6 +31,12 @@ describe("animation registry", () => {
     expect(getAnimation("table-header-first")?.evaluate(1).revealed).toBe(1);
     expect(getAnimation("table-columns-wave")).toBeDefined();
     expect(getAnimation("table-center-expand")?.evaluate(0).scaleX).toBeCloseTo(0.15);
+    expect(getAnimation("table-row-center-expand")?.evaluate(0).scaleX).toBeCloseTo(0.04);
+    expect(getAnimation("table-border-draw")?.evaluate(1).revealed).toBe(1);
+    expect(getAnimation("table-row-slide-right")?.evaluate(0).translateX).toBe(160);
+    expect(getAnimation("table-row-slide-left")?.evaluate(0).translateX).toBe(-160);
+    expect(getAnimation("table-columns-vertical-down")?.evaluate(0).translateY).toBe(-160);
+    expect(getAnimation("table-columns-vertical-up")?.evaluate(0).translateY).toBe(160);
     expect(getAnimation("chart-column-wave")).toMatchObject({ category: "chart", variant: "column" });
     expect(getAnimation("chart-line-points-reverse")).toBeDefined();
     expect(getAnimation("chart-area-sweep")?.evaluate(1).clip).toBe("inset(0 0% 0 0)");
