@@ -10,7 +10,7 @@ export function ColumnChartRenderer({ object, style, progress }: { object: Chart
   const baseline = min <= 0 && max >= 0 ? 0 : min;
   const baselineY = 300 - (baseline - min) / span * 270;
   const barWidth = Math.min(64, 520 / object.data.length - 12);
-  const sequence = object.animationId === "chart-rise-sequence";
+  const sequence = ["chart-rise-sequence", "chart-column-wave", "chart-column-reverse", "chart-column-scan"].includes(object.animationId);
   return (
     <div style={{ ...style, padding: "14px 22px 4px", borderRadius: 18, background: "rgba(255,255,255,.92)", boxShadow: "0 18px 50px #25365d14", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div style={{ fontSize: 22, fontWeight: 700, padding: "0 0 12px" }}>{object.title}</div>
@@ -23,7 +23,13 @@ export function ColumnChartRenderer({ object, style, progress }: { object: Chart
           const step = 640 / object.data.length;
           const x = 70 + step * index + (step - barWidth) / 2;
           const valueY = 300 - ((item.value - min) / span) * 270;
-          const localProgress = sequence ? clamp(progress * object.data.length - index) : clamp(progress);
+          const localProgress = !sequence
+            ? clamp(progress)
+            : object.animationId === "chart-column-reverse"
+              ? clamp(progress * object.data.length - (object.data.length - 1 - index))
+              : object.animationId === "chart-column-wave"
+                ? clamp(progress * (object.data.length + 1) - index * 0.55)
+                : clamp(progress * object.data.length - index);
           const barHeight = Math.max(4, Math.abs(baselineY - valueY)) * localProgress;
           const barY = item.value >= baseline ? baselineY - barHeight : baselineY;
           const label = item.label.length > 10 ? `${item.label.slice(0, 9)}…` : item.label;

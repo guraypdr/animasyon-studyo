@@ -26,7 +26,7 @@ export function HorizontalBarChartRenderer({
   const baselineX = axisLeft + (baseline - min) / span * (right - axisLeft);
   const step = (bottom - top) / object.data.length;
   const barHeight = Math.min(28, step * 0.62);
-  const sequence = object.animationId === "chart-hbar-sequence";
+  const sequence = ["chart-hbar-sequence", "chart-hbar-reverse", "chart-hbar-wave"].includes(object.animationId);
   const revealed = visual.revealed ?? progress;
 
   return (
@@ -43,7 +43,13 @@ export function HorizontalBarChartRenderer({
         })}
         {object.data.map((item, index) => {
           const centerY = top + step * (index + 0.5);
-          const localProgress = sequence ? clamp(revealed * object.data.length - index) : clamp(revealed);
+          const localProgress = !sequence
+            ? clamp(revealed)
+            : object.animationId === "chart-hbar-reverse"
+              ? clamp(revealed * object.data.length - (object.data.length - 1 - index))
+              : object.animationId === "chart-hbar-wave"
+                ? clamp(revealed * (object.data.length + 1) - index * 0.55)
+                : clamp(revealed * object.data.length - index);
           const valueX = axisLeft + (item.value - min) / span * (right - axisLeft);
           const barWidth = Math.max(4, Math.abs(valueX - baselineX)) * localProgress;
           const positive = item.value >= baseline;

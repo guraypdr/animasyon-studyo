@@ -59,6 +59,8 @@ export function LineChartRenderer({
           const lineDraw = object.animationId === "chart-line-draw";
           const pointProgress = lineDraw
             ? clamp(lineProgress * points.length - index)
+            : object.animationId === "chart-line-points-reverse"
+              ? clamp(progress * points.length - (points.length - 1 - index))
             : clamp(progress * points.length - index);
           const shownValue = object.animationId === "chart-line-points" ? Math.round(point.value * pointProgress) : Math.round(point.value);
           const label = point.label.length > 10 ? `${point.label.slice(0, 9)}…` : point.label;
