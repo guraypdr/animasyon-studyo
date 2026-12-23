@@ -5,7 +5,7 @@ import type { ChartObject, TextObject } from "../schemas/project";
 const text: TextObject = {
   id: "text", type: "text", x: 100, y: 120, width: 300, height: 100,
   animationId: "text-scale", duration: 1, delay: 0, holdDuration: 2,
-  preAnimationVisibility: "hidden", endBehavior: "hold", content: "Demo",
+  preAnimationVisibility: "hidden", endBehavior: "hold", exitAnimationId: "fade", exitDuration: 0.8, exitDelay: 0, easingType: "ease-in-out", content: "Demo",
   fontFamily: "Arial", fontSize: 24, color: "#000000", fontWeight: 700, align: "left",
 };
 
@@ -13,7 +13,7 @@ const chart: ChartObject = {
   id: "chart", type: "chart", x: 200, y: 100, width: 600, height: 400,
   chartType: "column",
   animationId: "chart-rise-sequence", duration: 1, delay: 0, holdDuration: 2,
-  preAnimationVisibility: "hidden", endBehavior: "hold", title: "Test",
+  preAnimationVisibility: "hidden", endBehavior: "hold", exitAnimationId: "fade", exitDuration: 0.8, exitDelay: 0, easingType: "ease-in-out", title: "Test",
   minValue: 0, maxValue: 100, autoScale: true, color: "#000000",
   data: [{ id: "a", label: "A", value: 10 }, { id: "b", label: "B", value: 20 }],
 };

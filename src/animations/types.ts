@@ -1,6 +1,6 @@
 import type { SceneObject } from "../schemas/project";
 
-export type AnimationCategory = "text" | "number" | "chart" | "table" | "shape";
+export type AnimationCategory = "text" | "number" | "chart" | "table" | "shape" | "image" | "audio";
 export type AnimationVisual = {
   opacity?: number;
   translateX?: number;

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addColumnWidths, getColumnAlignments, getColumnWidths, removeColumnWidths, resizeColumnWidths } from "./layout";
+import { addColumnWidths, getColumnAlignments, getColumnWidths, getFittedTableFontSize, removeColumnWidths, resizeColumnWidths } from "./layout";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 describe("table column layout", () => {
+  it("reduces table font size for dense, short-height tables", () => {
+    expect(getFittedTableFontSize(16, 300, 3, 10)).toBeLessThanOrEqual(16);
+    expect(getFittedTableFontSize(48, 140, 12, 30)).toBeLessThanOrEqual(12);
+    expect(getFittedTableFontSize(48, 140, 12, 30)).toBeGreaterThanOrEqual(8);
+  });
   it("falls back to equal widths and left alignment for older tables", () => {
     expect(getColumnWidths([], 3)).toEqual([100 / 3, 100 / 3, 100 / 3]);
     expect(getColumnAlignments([], 3)).toEqual(["left", "left", "left"]);

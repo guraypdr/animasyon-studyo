@@ -26,8 +26,8 @@ function RemotionRoot() {
     <Composition
       id="AnimatedProject"
       component={ProjectComposition}
-      width={1280}
-      height={720}
+      width={3840}
+      height={2160}
       fps={30}
       durationInFrames={180}
       defaultProps={{ project: defaultProject }}

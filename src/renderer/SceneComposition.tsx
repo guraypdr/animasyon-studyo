@@ -15,6 +15,9 @@ import { PieChartRenderer } from "../content/chart/PieChartRenderer";
 import { shouldHideBeforeAnimation } from "../animations/visibility";
 import { isTextBoxObject } from "../animations/timing";
 import { getSceneBackgroundStyle, getSceneWatermarkColor } from "./sceneBackground";
+import { evaluateExit, getExitState } from "../animations/exit";
+import { applyEasing } from "../animations/createAnimation";
+import { ImageRenderer } from "../content/image/ImageRenderer";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -26,32 +29,43 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
   const duration = Math.max(1, object.duration * fps);
   const textDuration = isTextBoxObject(object) ? Math.max(1, object.textDuration * fps) : 0;
   if (shouldHideBeforeAnimation(frame, start, object.preAnimationVisibility)) return null;
-  const progress = clamp((frame - start) / duration);
-  const holdFrames = object.holdDuration * fps;
-  if (object.endBehavior === "hide" && frame >= start + duration + textDuration + holdFrames) return null;
+  const exitState = getExitState(object, frame, fps);
+  if (!exitState.visible) return null;
+  const progress = applyEasing(clamp((frame - start) / duration), object.easingType);
   const textProgress = textDuration > 0
-    ? (frame < start + duration ? null : clamp((frame - start - duration) / textDuration))
+    ? (frame < start + duration ? null : applyEasing(clamp((frame - start - duration) / textDuration), object.easingType))
     : undefined;
   const animation = getAnimation(object.animationId);
   const visual = animation?.evaluate(progress) ?? { opacity: progress };
-  const transform = `translate(${visual.translateX ?? 0}px, ${visual.translateY ?? 0}px) scale(${visual.scale ?? 1}) scaleX(${visual.scaleX ?? 1}) scaleY(${visual.scaleY ?? 1}) rotate(${visual.rotation ?? 0}deg)`;
+  const exitVisual = exitState.started ? evaluateExit(object, exitState.progress) : {};
+  const translateX = (visual.translateX ?? 0) + (exitVisual.translateX ?? 0);
+  const translateY = (visual.translateY ?? 0) + (exitVisual.translateY ?? 0);
+  const scale = (visual.scale ?? 1) * (exitVisual.scale ?? 1);
+  const opacity = (visual.opacity ?? 1) * (exitVisual.opacity ?? 1);
+  const transform = `translate(${translateX}px, ${translateY}px) scale(${scale}) scaleX(${visual.scaleX ?? 1}) scaleY(${visual.scaleY ?? 1}) rotate(${visual.rotation ?? 0}deg)`;
   const style: CSSProperties = {
     position: "absolute",
     left: object.x,
     top: object.y,
     width: object.width,
     height: object.height,
-    opacity: visual.opacity ?? 1,
+    opacity,
     transform,
     transformOrigin: "center",
     clipPath: visual.clip,
     overflow: "hidden",
-    color: object.type === "chart" ? "#17233d" : object.color,
+    color: object.type === "chart"
+      ? "#17233d"
+      : "color" in object
+        ? object.color
+        : "#17233d",
     boxSizing: "border-box",
   };
 
   const shared = { style, progress, visual };
+  if (object.type === "audio") return null;
   if (object.type === "text") return <TextRenderer object={object} {...shared} />;
+  if (object.type === "image") return <ImageRenderer object={object} style={style} />;
   if (object.type === "number") return <NumberRenderer object={object} {...shared} />;
   if (object.type === "table") return <TableRenderer object={object} {...shared} />;
   if (object.type === "text-box") return <TextBoxRenderer object={object} style={style} progress={progress} visual={visual} textProgress={textProgress ?? null} />;

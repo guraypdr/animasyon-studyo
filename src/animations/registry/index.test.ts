@@ -80,7 +80,7 @@ describe("animation registry", () => {
     const table = {
       id: "table", type: "table", x: 100, y: 100, width: 600, height: 300,
       animationId: "table-rows", duration: 2, delay: 0, holdDuration: 2,
-      preAnimationVisibility: "hidden", endBehavior: "hold",
+      preAnimationVisibility: "hidden", endBehavior: "hold", easingType: "ease-in-out",
       title: "Test", headers: ["Konu", "Durum"],
       rows: [{ id: "row-1", cells: ["Metin", "Tamam"] }],
       color: "#222222", headerColor: "#5566ee", backgroundColor: "#ffffff", fontSize: 16,

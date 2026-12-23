@@ -8,6 +8,7 @@ import { horizontalBarAnimations } from "../chart/horizontalBar";
 import { pieChartAnimations } from "../chart/pie";
 import { tableAnimations } from "../table";
 import { shapeAnimations } from "../shape";
+import { imageAnimations } from "../image";
 
 const registry = new Map<string, AnimationDefinition>();
 
@@ -26,6 +27,7 @@ export function registerAnimation(definition: AnimationDefinition) {
   ...pieChartAnimations,
   ...tableAnimations,
   ...shapeAnimations,
+  ...imageAnimations,
 ].forEach(registerAnimation);
 
 export const getAnimation = (id: string) => registry.get(id);

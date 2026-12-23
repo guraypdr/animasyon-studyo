@@ -2,6 +2,19 @@ export type ColumnAlignment = "left" | "center" | "right";
 
 export const MIN_COLUMN_WIDTH = 10;
 
+export function getFittedTableFontSize(
+  requestedSize: number,
+  height: number,
+  rowCount: number,
+  titleLength: number,
+) {
+  const titleHeight = titleLength > 0 ? 24 : 0;
+  const availableHeight = Math.max(60, height - 28 - titleHeight - 8);
+  const headerAndRows = Math.max(1, rowCount + 1);
+  const fittedByHeight = Math.floor((availableHeight - headerAndRows * 8) / (headerAndRows * 1.2));
+  return Math.max(8, Math.min(requestedSize, fittedByHeight));
+}
+
 export function getColumnWidths(widths: number[], count: number): number[] {
   if (count <= 0) return [];
   if (widths.length === count) {

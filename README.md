@@ -2,6 +2,8 @@
 
 Tarayıcıda çalışan, kare tabanlı bir eğitim videosu animasyon editörünün ilk sürümü.
 
+Tüm nesne türleri için seçilebilir çıkış animasyonları, çıkış gecikmesi ve çıkış süresi desteklenir.
+
 ## Geliştirme planı
 
 1. **Temel proje ve editör:** Vite, React, TypeScript, tasarım sistemi ve üç panelli masaüstü arayüzü.

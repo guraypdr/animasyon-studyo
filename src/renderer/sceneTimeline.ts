@@ -11,7 +11,13 @@ export type ProjectTimelineEntry = {
 };
 
 export function getSceneDurationInFrames(scene: Scene, fps: number) {
-  const sceneSeconds = Math.max(6, ...scene.objects.map(object => object.delay + getObjectAnimationDuration(object) + object.holdDuration + 1));
+  const sceneSeconds = Math.max(6, ...scene.objects.map(object =>
+    object.delay
+    + getObjectAnimationDuration(object)
+    + object.holdDuration
+    + (object.endBehavior === "exit" ? object.exitDelay + object.exitDuration : 0)
+    + 1,
+  ));
   return Math.ceil(sceneSeconds * fps);
 }
 

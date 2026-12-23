@@ -11,11 +11,17 @@ import { projectSchema, type Project } from "../src/schemas/project";
 type RenderJob = {
   id: string;
   project: Project;
+  options: ExportOptions;
   status: "queued" | "rendering" | "done" | "error";
   progress: number;
   outputPath?: string;
   tempDirectory?: string;
   error?: string;
+};
+
+type ExportOptions = {
+  resolution: "720p" | "1080p" | "4k";
+  fps: 24 | 30 | 60;
 };
 
 const jobs = new Map<string, RenderJob>();
@@ -105,7 +111,13 @@ export function remotionExportPlugin(): Plugin {
       const serveUrl = await getServeUrl();
       job.progress = 0.08;
       const browserExecutable = await ensureRenderBrowser();
-      const inputProps = { project: job.project };
+      const project = { ...job.project, fps: job.options.fps };
+      const inputProps = { project };
+      const scale = job.options.resolution === "720p"
+        ? 1 / 3
+        : job.options.resolution === "1080p"
+          ? 1 / 2
+          : 1;
       const composition = await selectComposition({
         serveUrl,
         id: "AnimatedProject",
@@ -121,6 +133,12 @@ export function remotionExportPlugin(): Plugin {
         serveUrl,
         browserExecutable,
         codec: "h264",
+        crf: 10,
+        pixelFormat: "yuv420p",
+        imageFormat: "png",
+        jpegQuality: 100,
+        x264Preset: "slow",
+        scale,
         outputLocation: job.outputPath,
         logLevel: "error",
         onProgress: progress => {
@@ -160,12 +178,23 @@ export function remotionExportPlugin(): Plugin {
               sendJson(response, 400, { error: error instanceof Error ? error.message : "Proje okunamadı." });
               return;
             }
-            const parsed = projectSchema.safeParse(body);
-            if (!parsed.success) {
+            const payload = body && typeof body === "object"
+              ? body as { project?: unknown; options?: Partial<ExportOptions> }
+              : null;
+            const parsed = projectSchema.safeParse(payload?.project);
+            const resolution = payload?.options?.resolution;
+            const fps = payload?.options?.fps;
+            if (!parsed.success || !resolution || !fps || !["720p", "1080p", "4k"].includes(resolution) || ![24, 30, 60].includes(fps)) {
               sendJson(response, 400, { error: "Proje verileri geçersiz; dışa aktarma başlatılamadı." });
               return;
             }
-            const job: RenderJob = { id: randomUUID(), project: parsed.data, status: "queued", progress: 0 };
+            const job: RenderJob = {
+              id: randomUUID(),
+              project: parsed.data,
+              options: { resolution, fps },
+              status: "queued",
+              progress: 0,
+            };
             jobs.set(job.id, job);
             sendJson(response, 202, { jobId: job.id });
             void render(job);

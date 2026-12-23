@@ -1,8 +1,8 @@
 import { Player, type PlayerRef } from "@remotion/player";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { listAnimations } from "../animations/registry";
-import { getObjectAnimationDuration } from "../animations/timing";
-import { DEFAULT_SCENE_BACKGROUND, type ChartObject, type Scene, type SceneObject, type SceneTransitionType, type ShapeObject, type TextObject, type NumberObject, type TableObject, type TextBoxObject } from "../schemas/project";
+import { getObjectAnimationDuration, getObjectClipDuration } from "../animations/timing";
+import { DEFAULT_SCENE_BACKGROUND, type ChartObject, type Scene, type SceneObject, type SceneTransitionType, type ShapeObject, type TextObject, type NumberObject, type TableObject, type TextBoxObject, type ImageObject, type AudioObject } from "../schemas/project";
 import { isWordCarouselAnimation } from "../content/text/reveal";
 import { getTextBoxTextLayout } from "../content/textBox/layout";
 import { useEditorStore } from "../store/editorStore";
@@ -18,7 +18,7 @@ import { exportProjectVideo } from "../project/exportVideo";
 import { addColumnWidths, getColumnAlignments, getColumnWidths, removeColumnWidths, resizeColumnWidths, type ColumnAlignment } from "../content/table/layout";
 import { getShapeLabel, isStrokeShape, shapeKindCatalog, type ShapeKind } from "../content/shape/catalog";
 
-const iconMap = { text: "T", number: "01", chart: "▥", table: "▦", shape: "◇", "text-box": "▭" };
+const iconMap = { text: "T", number: "01", chart: "▥", table: "▦", shape: "◇", "text-box": "▭", image: "▧", audio: "♪" };
 const chartTypeLabels: Record<ChartObject["chartType"], string> = {
   column: "Sütun grafiği",
   line: "Çizgi grafiği",
@@ -140,10 +140,14 @@ function LiveNumberInput({ value, min, max, step = 1, label, onCommit }: { value
 function PropertiesPanel({ object }: { object: SceneObject }) {
   const update = useEditorStore(state => state.updateObject);
   const remove = useEditorStore(state => state.removeObject);
+  const duplicate = useEditorStore(state => state.duplicateObject);
+  const moveObjectLayer = useEditorStore(state => state.moveObjectLayer);
   const error = useEditorStore(state => state.error);
   const animations = object.type === "text-box"
     ? listAnimations("shape")
-    : listAnimations(object.type, object.type === "chart" ? object.chartType : undefined);
+    : object.type === "audio"
+      ? []
+      : listAnimations(object.type, object.type === "chart" ? object.chartType : undefined);
   const textBox = object.type === "text-box" ? object : null;
   const common = <>
     <Field label={textBox ? "Kutu animasyonu" : "Animasyon"}>
@@ -168,6 +172,14 @@ function PropertiesPanel({ object }: { object: SceneObject }) {
         <option value="visible">Başlangıç karesini göster</option>
       </select>
     </Field>
+    <Field label="Easing">
+      <select value={object.easingType} onChange={event => update(object.id, { easingType: event.target.value })}>
+        <option value="linear">Doğrusal</option>
+        <option value="ease-in">Yavaş başlayıp hızlanma</option>
+        <option value="ease-out">Hızlı başlayıp yavaşlama</option>
+        <option value="ease-in-out">Yumuşak başlangıç ve bitiş</option>
+      </select>
+    </Field>
     <div className="field-row">
       <Field label={textBox ? "Kutu animasyonu süresi (sn)" : "Süre (sn)"}><input type="number" min="0.2" max="30" step="0.1" value={object.duration} onChange={event => update(object.id, { duration: Number(event.target.value) })} /></Field>
       <Field label="Gecikme (sn)"><input type="number" min="0" max="30" step="0.1" value={object.delay} onChange={event => update(object.id, { delay: Number(event.target.value) })} /></Field>
@@ -179,12 +191,42 @@ function PropertiesPanel({ object }: { object: SceneObject }) {
       <select value={object.endBehavior} onChange={event => update(object.id, { endBehavior: event.target.value })}>
         <option value="hold">Sahnede kalsın</option>
         <option value="hide">Sahneden kaybolsun</option>
+        <option value="exit">Çıkış animasyonu oynasın</option>
       </select>
+    </Field>
+    {object.endBehavior === "exit" && <>
+      <Field label="Çıkış animasyonu">
+        <select value={object.exitAnimationId} onChange={event => update(object.id, { exitAnimationId: event.target.value })}>
+          <option value="none">Çıkış yapma</option>
+          <option value="fade">Yumuşak kaybolma</option>
+          <option value="slide-left">Sola kayarak çıkış</option>
+          <option value="slide-right">Sağa kayarak çıkış</option>
+          <option value="slide-up">Yukarı kayarak çıkış</option>
+          <option value="slide-down">Aşağı kayarak çıkış</option>
+          <option value="scale">Küçülerek çıkış</option>
+        </select>
+      </Field>
+      <div className="field-row">
+        <Field label="Çıkış gecikmesi (sn)">
+          <input type="number" min="0" max="30" step="0.1" value={object.exitDelay} onChange={event => update(object.id, { exitDelay: Number(event.target.value) })} />
+        </Field>
+        <Field label="Çıkış süresi (sn)">
+          <input type="number" min="0.2" max="30" step="0.1" value={object.exitDuration} onChange={event => update(object.id, { exitDuration: Number(event.target.value) })} />
+        </Field>
+      </div>
+    </>}
+    <Field label="Katman sırası">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+        <button type="button" className="icon-button" title="Bir katman öne" aria-label="Bir katman öne" onClick={() => moveObjectLayer(object.id, "up")}>↑</button>
+        <button type="button" className="icon-button" title="Bir katman arkaya" aria-label="Bir katman arkaya" onClick={() => moveObjectLayer(object.id, "down")}>↓</button>
+        <button type="button" className="icon-button" title="En öne getir" aria-label="En öne getir" onClick={() => moveObjectLayer(object.id, "front")}>⇈</button>
+        <button type="button" className="icon-button" title="En arkaya gönder" aria-label="En arkaya gönder" onClick={() => moveObjectLayer(object.id, "back")}>⇊</button>
+      </div>
     </Field>
   </>;
 
   return <>
-    <div className="panel-heading"><div><div className="eyebrow">ÖZELLİKLER</div><h2>{object.type === "text" ? "Metin" : object.type === "number" ? "Sayı" : object.type === "chart" ? chartTypeLabels[object.chartType] : object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? "Metin kutusu" : "Tablo"}</h2></div><button className="icon-button danger" title="Nesneyi sil" onClick={() => remove(object.id)}>×</button></div>
+    <div className="panel-heading"><div><div className="eyebrow">ÖZELLİKLER</div><h2>{object.type === "text" ? "Metin" : object.type === "number" ? "Sayı" : object.type === "chart" ? chartTypeLabels[object.chartType] : object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? "Metin kutusu" : object.type === "image" ? "Görsel" : object.type === "audio" ? "Ses" : "Tablo"}</h2></div><div style={{ display: "flex", gap: 6 }}><button className="icon-button" title="Nesneyi kopyala (Ctrl+D)" aria-label="Nesneyi kopyala" onClick={() => duplicate(object.id)}>⧉</button><button className="icon-button danger" title="Nesneyi sil" aria-label="Nesneyi sil" onClick={() => remove(object.id)}>×</button></div></div>
     <div className="inspector-scroll">
       {object.type === "text" && <TextFields object={object} update={update} />}
       {object.type === "number" && <NumberFields object={object} update={update} />}
@@ -192,6 +234,8 @@ function PropertiesPanel({ object }: { object: SceneObject }) {
       {object.type === "table" && <TableFields object={object} update={update} />}
       {object.type === "shape" && <ShapeFields object={object} update={update} />}
       {object.type === "text-box" && <TextBoxFields object={object} update={update} />}
+      {object.type === "image" && <ImageFields object={object} update={update} />}
+      {object.type === "audio" && <AudioFields object={object} update={update} />}
       <div className="section-rule" />
       <div className="section-label">HAREKET VE ZAMANLAMA</div>
       {common}
@@ -438,6 +482,35 @@ function TableFields({ object, update }: { object: TableObject; update: (id: str
   </>;
 }
 
+function AudioFields({ object, update }: { object: AudioObject; update: (id: string, patch: Record<string, unknown>) => void }) {
+  return <>
+    <Field label="Dosya adı"><input value={object.name} onChange={event => update(object.id, { name: event.target.value })} /></Field>
+    {object.src && <audio src={object.src} controls style={{ width: "100%", marginBottom: 13 }} />}
+    <Field label="Ses seviyesi (%)"><LiveNumberInput label="Ses seviyesi" value={Math.round(object.volume * 100)} min={0} max={100} onCommit={value => update(object.id, { volume: value / 100 })} /></Field>
+    <label className="check-field"><input type="checkbox" checked={object.loop} onChange={event => update(object.id, { loop: event.target.checked })} /> Ses dosyasını döngüye al</label>
+  </>;
+}
+
+function ImageFields({ object, update }: { object: ImageObject; update: (id: string, patch: Record<string, unknown>) => void }) {
+  return <>
+    <Field label="Dosya adı"><input value={object.name} onChange={event => update(object.id, { name: event.target.value })} /></Field>
+    {object.src && <div style={{ height: 140, borderRadius: 8, border: "1px solid #e6e9ef", overflow: "hidden", marginBottom: 13, background: "#f6f7fa" }}>
+      <img src={object.src} alt={object.name} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+    </div>}
+    <Field label="Görsel yerleşimi">
+      <select value={object.fit} onChange={event => update(object.id, { fit: event.target.value })}>
+        <option value="contain">Sığdır</option>
+        <option value="cover">Doldur</option>
+        <option value="fill">Esnet</option>
+      </select>
+    </Field>
+    <div className="field-row">
+      <Field label="Opaklık (%)"><LiveNumberInput label="Görsel opaklığı" value={Math.round(object.opacity * 100)} min={0} max={100} onCommit={value => update(object.id, { opacity: value / 100 })} /></Field>
+      <Field label="Köşe yarıçapı"><LiveNumberInput label="Görsel köşe yarıçapı" value={object.borderRadius} min={0} max={200} onCommit={value => update(object.id, { borderRadius: value })} /></Field>
+    </div>
+  </>;
+}
+
 function ShapeFields({ object, update }: { object: ShapeObject; update: (id: string, patch: Record<string, unknown>) => void }) {
   const strokeBased = isStrokeShape(object.shapeKind);
   return <>
@@ -482,6 +555,34 @@ function TextBoxFields({ object, update }: { object: TextBoxObject; update: (id:
 
 function LeftPanel() {
   const add = useEditorStore(state => state.addObject);
+  const addImage = useEditorStore(state => state.addImage);
+  const addAudio = useEditorStore(state => state.addAudio);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+  const onImageFile = (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 12 * 1024 * 1024) {
+      useEditorStore.setState({ error: "Görsel dosyası 12 MB sınırını aşamaz." });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") addImage(reader.result, file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+  const onAudioFile = (file: File) => {
+    if (!file.type.startsWith("audio/")) return;
+    if (file.size > 12 * 1024 * 1024) {
+      useEditorStore.setState({ error: "Ses dosyası 12 MB sınırını aşamaz." });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") addAudio(reader.result, file.name);
+    };
+    reader.readAsDataURL(file);
+  };
   return <aside className="left-panel">
     <div className="brand"><div className="brand-mark">a</div><span>anima<span className="brand-light">yon</span></span></div>
     <div className="eyebrow left-eyebrow">ÇALIŞMA ALANI</div>
@@ -493,6 +594,10 @@ function LeftPanel() {
     <button className="add-item" onClick={() => add("table")}><span className="add-icon purple">▦</span><span><b>Tablo</b><small>Satır ve sütun tablosu</small></span><i>+</i></button>
     <button className="add-item" onClick={() => add("shape")}><span className="add-icon rose">◇</span><span><b>İkon ve şekil</b><small>Dolgulu şekil ve ikonlar</small></span><i>+</i></button>
     <button className="add-item" onClick={() => add("text-box")}><span className="add-icon teal">▭</span><span><b>Metin kutusu</b><small>Kutu açılır, metin gelir</small></span><i>+</i></button>
+    <input ref={imageInputRef} className="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={event => { const file = event.target.files?.[0]; if (file) onImageFile(file); event.target.value = ""; }} />
+    <button className="add-item" onClick={() => imageInputRef.current?.click()}><span className="add-icon muted">▧</span><span><b>Görsel</b><small>PNG, JPG veya WebP yükle</small></span><i>+</i></button>
+    <input ref={audioInputRef} className="visually-hidden" type="file" accept="audio/mpeg,audio/mp4,audio/wav,audio/webm,audio/ogg" onChange={event => { const file = event.target.files?.[0]; if (file) onAudioFile(file); event.target.value = ""; }} />
+    <button className="add-item" onClick={() => audioInputRef.current?.click()}><span className="add-icon green">♪</span><span><b>Ses</b><small>MP3, WAV veya M4A yükle</small></span><i>+</i></button>
     <div className="left-bottom"><div className="avatar">AS</div><div><b>Animasyon kütüphanesi</b><small>40 hazır animasyon</small></div><span className="online-dot" /></div>
   </aside>;
 }
@@ -512,8 +617,10 @@ function Timeline({
   currentFrame: number;
   seekToFrame: (frame: number) => void;
 }) {
-  const selectedId = useEditorStore(state => state.selectedId);
+  const selectedIds = useEditorStore(state => state.selectedIds);
   const select = useEditorStore(state => state.selectObject);
+  const toggleObjectSelection = useEditorStore(state => state.toggleObjectSelection);
+  const nudgeSelectedClips = useEditorStore(state => state.nudgeSelectedClips);
   const update = useEditorStore(state => state.updateObject);
   const beginTransaction = useEditorStore(state => state.beginTransaction);
   const endTransaction = useEditorStore(state => state.endTransaction);
@@ -522,6 +629,8 @@ function Timeline({
   const [isDraggingClip, setIsDraggingClip] = useState(false);
   const dragRef = useRef<{
     id: string;
+    ids: string[];
+    snapshots: SceneObject[];
     edge: ClipEdge;
     startX: number;
     trackWidth: number;
@@ -567,9 +676,22 @@ function Timeline({
     event.stopPropagation();
     const edgeElement = (event.target as HTMLElement).closest<HTMLElement>("[data-edge]");
     const edge = (edgeElement?.dataset.edge as ClipEdge | undefined) ?? "move";
+    if (edgeElement && selectedIds.length > 1) {
+      // Edge handles affect only the clicked clip to avoid changing clip lengths as a group.
+    } else if (event.shiftKey) {
+      toggleObjectSelection(object.id);
+      return;
+    } else if (!selectedIds.includes(object.id)) {
+      select(object.id);
+    }
     const trackWidth = tracksRef.current?.getBoundingClientRect().width ?? 1;
+    const selectedSnapshots = event.shiftKey
+      ? [object]
+      : objects.filter(item => edge === "move" ? selectedIds.includes(item.id) || item.id === object.id : item.id === object.id);
     dragRef.current = {
       id: object.id,
+      ids: edge === "move" ? selectedSnapshots.map(item => item.id) : [object.id],
+      snapshots: selectedSnapshots,
       edge,
       startX: event.clientX,
       trackWidth,
@@ -587,7 +709,9 @@ function Timeline({
     const drag = dragRef.current;
     if (!drag) return;
     const delta = (event.clientX - drag.startX) / Math.max(1, drag.trackWidth) * drag.timelineSeconds;
-    update(drag.id, updateClipTiming(drag, drag.edge, delta, fps));
+    drag.snapshots.forEach(snapshot => {
+      update(snapshot.id, updateClipTiming(snapshot, drag.edge, delta, fps));
+    });
   };
   const onClipEnd = () => {
     dragRef.current = null;
@@ -605,11 +729,17 @@ function Timeline({
   const ticks = Array.from({ length: Math.floor(timelineSeconds / tickInterval) + 1 }, (_, index) => index * tickInterval);
   const playheadPosition = `${Math.min(100, currentFrame / totalFrames * 100)}%`;
   return <div className="timeline">
-    <div className="timeline-head"><div className="timeline-title">Zaman çizelgesi <span>·</span> <small>{sceneName} · 00:00 – 00:{String(Math.ceil(timelineSeconds)).padStart(2, "0")}</small></div></div>
+    <div className="timeline-head">
+      <div className="timeline-title">Zaman çizelgesi <span>·</span> <small>{sceneName} · 00:00 – 00:{String(Math.ceil(timelineSeconds)).padStart(2, "0")}</small></div>
+      {selectedIds.length > 0 && <div style={{ display: "flex", gap: 4 }}>
+        <button type="button" className="text-button" onClick={() => nudgeSelectedClips(-1 / fps)}>← 1 kare</button>
+        <button type="button" className="text-button" onClick={() => nudgeSelectedClips(1 / fps)}>1 kare →</button>
+      </div>}
+    </div>
     <div className="timeline-body">
       <div className="track-labels">
         <div className="ruler-spacer" />
-        {objects.map(object => <button key={object.id} className={`track-label ${selectedId === object.id ? "selected" : ""}`} onClick={() => select(object.id)}><span>{iconMap[object.type]}</span>{object.type === "text" ? object.content.replace(/\n/g, " ").slice(0, 14) : object.type === "chart" || object.type === "table" ? object.title.slice(0, 14) : object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? (object.text.replace(/\n/g, " ").slice(0, 14) || "Metin kutusu") : "Sayı"}</button>)}
+        {objects.map(object => <button key={object.id} className={`track-label ${selectedIds.includes(object.id) ? "selected" : ""}`} onClick={event => event.shiftKey ? toggleObjectSelection(object.id) : select(object.id)}><span>{iconMap[object.type]}</span>{object.type === "text" ? object.content.replace(/\n/g, " ").slice(0, 14) : object.type === "chart" || object.type === "table" ? object.title.slice(0, 14) : object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? (object.text.replace(/\n/g, " ").slice(0, 14) || "Metin kutusu") : object.type === "image" || object.type === "audio" ? (object.name.slice(0, 14) || (object.type === "audio" ? "Ses" : "Görsel")) : "Sayı"}</button>)}
       </div>
       <div className="tracks-area">
         <div
@@ -632,10 +762,10 @@ function Timeline({
         <div className="timeline-playhead" style={{ left: playheadPosition }}><span /></div>
         <div className="tracks" ref={tracksRef} onPointerDown={onScrubStart} onPointerMove={onScrubMove} onPointerUp={onScrubEnd} onPointerCancel={onScrubEnd}>
           {objects.map(object => {
-            const clipDuration = getObjectAnimationDuration(object);
+            const clipDuration = getObjectClipDuration(object);
             return <div className="track" key={object.id}>
               <div
-                className={`clip ${object.type} ${selectedId === object.id ? "clip-selected" : ""}`}
+                className={`clip ${object.type} ${selectedIds.includes(object.id) ? "clip-selected" : ""}`}
                 style={{ left: `${object.delay / timelineSeconds * 100}%`, width: `${Math.min(100 - object.delay / timelineSeconds * 100, clipDuration / timelineSeconds * 100)}%` }}
                 onPointerDown={event => onClipStart(event, object)}
                 onPointerMove={onClipMove}
@@ -643,7 +773,7 @@ function Timeline({
                 onPointerCancel={onClipEnd}
               >
                 <span className="clip-edge clip-edge-left" data-edge="start" role="slider" aria-label="Animasyon başlangıç karesi" aria-valuemin={0} aria-valuemax={Math.round(30 * fps)} aria-valuenow={Math.round(object.delay * fps)} tabIndex={0} onKeyDown={event => onClipEdgeKeyDown(event, object, "start")} />
-                <span className="clip-title">{object.type === "text" ? "Aa" : object.type === "number" ? "123" : iconMap[object.type]} {object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? "Metin kutusu" : object.type}</span>
+                <span className="clip-title">{object.type === "text" ? "Aa" : object.type === "number" ? "123" : iconMap[object.type]} {object.type === "shape" ? getShapeLabel(object.shapeKind) : object.type === "text-box" ? "Metin kutusu" : object.type === "image" ? "Görsel" : object.type === "audio" ? "Ses" : object.type}{object.endBehavior === "exit" ? " · Çıkış" : ""}</span>
                 <span className="clip-edge clip-edge-right" data-edge="end" role="slider" aria-label="Animasyon bitiş karesi" aria-valuemin={Math.ceil((object.delay + 0.2) * fps)} aria-valuemax={Math.ceil((object.delay + 30) * fps)} aria-valuenow={Math.round((object.delay + getObjectAnimationDuration(object)) * fps)} tabIndex={0} onKeyDown={event => onClipEdgeKeyDown(event, object, "end")} />
               </div>
             </div>;
@@ -658,6 +788,7 @@ export function Editor() {
   const project = useEditorStore(state => state.project);
   const activeSceneId = useEditorStore(state => state.activeSceneId);
   const selectedId = useEditorStore(state => state.selectedId);
+  const selectedIds = useEditorStore(state => state.selectedIds);
   const addScene = useEditorStore(state => state.addScene);
   const setActiveScene = useEditorStore(state => state.setActiveScene);
   const renameScene = useEditorStore(state => state.renameScene);
@@ -722,22 +853,31 @@ export function Editor() {
   const interactionLayerRef = useRef<HTMLDivElement>(null);
   const canvasGestureRef = useRef<{
     object: SceneObject;
+    objects: SceneObject[];
     mode: "move" | ResizeHandle;
     startX: number;
     startY: number;
   } | null>(null);
   const updateObject = useEditorStore(state => state.updateObject);
   const selectObject = useEditorStore(state => state.selectObject);
+  const toggleObjectSelection = useEditorStore(state => state.toggleObjectSelection);
+  const alignSelectedObjects = useEditorStore(state => state.alignSelectedObjects);
   const beginTransaction = useEditorStore(state => state.beginTransaction);
   const endTransaction = useEditorStore(state => state.endTransaction);
   const undo = useEditorStore(state => state.undo);
   const redo = useEditorStore(state => state.redo);
+  const copyObject = useEditorStore(state => state.copyObject);
+  const pasteObject = useEditorStore(state => state.pasteObject);
+  const duplicateObject = useEditorStore(state => state.duplicateObject);
+  const clipboard = useEditorStore(state => state.clipboard);
   const canUndo = useEditorStore(state => state.past.length > 0);
   const canRedo = useEditorStore(state => state.future.length > 0);
   const [playing, setPlaying] = useState(false);
   const [currentFrame, setCurrentFrame] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [exportResolution, setExportResolution] = useState<"720p" | "1080p" | "4k">("4k");
+  const [exportFps, setExportFps] = useState<24 | 30 | 60>(30);
   const totalFrames = useMemo(() => Math.max(180, ...scene.objects.map(object => Math.ceil((object.delay + getObjectAnimationDuration(object) + object.holdDuration + 1) * project.fps))), [scene.objects, project.fps]);
   const [projectError, setProjectError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -810,11 +950,20 @@ export function Editor() {
       } else if (key === "y") {
         event.preventDefault();
         redo();
+      } else if (key === "c" && selectedId) {
+        event.preventDefault();
+        copyObject(selectedId);
+      } else if (key === "v") {
+        event.preventDefault();
+        pasteObject();
+      } else if (key === "d" && selectedId) {
+        event.preventDefault();
+        duplicateObject(selectedId);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [redo, undo]);
+  }, [redo, undo, copyObject, pasteObject, duplicateObject, selectedId]);
   const currentSeconds = Math.floor(currentFrame / project.fps);
   const showScenePanel = !selected || inspectorTab === "scene";
   const seekToFrame = (frame: number) => {
@@ -842,10 +991,18 @@ export function Editor() {
       return;
     }
     playerRef.current?.pause();
-    selectObject(target.id);
+    if (event.shiftKey) {
+      toggleObjectSelection(target.id);
+      return;
+    }
+    if (!selectedIds.includes(target.id)) selectObject(target.id);
+    const gestureObjects = selectedIds.includes(target.id)
+      ? scene.objects.filter(object => selectedIds.includes(object.id))
+      : [target];
     setInspectorTab("object");
     canvasGestureRef.current = {
       object: target,
+      objects: gestureObjects,
       mode: handle && target.id === selected?.id ? handle : "move",
       startX: point.x,
       startY: point.y,
@@ -860,7 +1017,10 @@ export function Editor() {
     const deltaX = point.x - gesture.startX;
     const deltaY = point.y - gesture.startY;
     if (gesture.mode === "move") {
-      updateObject(gesture.object.id, moveObjectRect(gesture.object, deltaX, deltaY));
+      gesture.objects.forEach(initial => {
+        const next = moveObjectRect(initial, deltaX, deltaY);
+        updateObject(initial.id, next);
+      });
     } else {
       updateObject(gesture.object.id, resizeObjectRect(gesture.object, gesture.mode, deltaX, deltaY));
     }
@@ -874,7 +1034,11 @@ export function Editor() {
     setExportProgress(0);
     setProjectError("");
     try {
-      const { blob, fileName } = await exportProjectVideo(project, (progress) => setExportProgress(progress));
+      const { blob, fileName } = await exportProjectVideo(
+        project,
+        (progress) => setExportProgress(progress),
+        { resolution: exportResolution, fps: exportFps },
+      );
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
@@ -896,6 +1060,18 @@ export function Editor() {
           <input ref={fileInput} className="visually-hidden" type="file" accept=".json,application/json" onChange={event => { const file = event.target.files?.[0]; if (file) replaceProject(file); event.target.value = ""; }} />
           <button className="history-button" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled={!canUndo} onClick={undo}>↶</button>
           <button className="history-button" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele" disabled={!canRedo} onClick={redo}>↷</button>
+          <button className="history-button" title="Seçili nesneyi kopyala (Ctrl+C)" aria-label="Nesneyi kopyala" disabled={!selectedId} onClick={() => selectedId && copyObject(selectedId)}>⧉</button>
+          <button className="history-button" title="Nesneyi yapıştır (Ctrl+V)" aria-label="Nesneyi yapıştır" disabled={!clipboard} onClick={pasteObject}>▣</button>
+          <select className="secondary-button" aria-label="Video çözünürlüğü" value={exportResolution} onChange={event => setExportResolution(event.target.value as "720p" | "1080p" | "4k")} disabled={exporting}>
+            <option value="720p">720p</option>
+            <option value="1080p">1080p</option>
+            <option value="4k">4K</option>
+          </select>
+          <select className="secondary-button" aria-label="Video kare hızı" value={exportFps} onChange={event => setExportFps(Number(event.target.value) as 24 | 30 | 60)} disabled={exporting}>
+            <option value={24}>24 FPS</option>
+            <option value={30}>30 FPS</option>
+            <option value={60}>60 FPS</option>
+          </select>
           <button className="secondary-button" onClick={() => fileInput.current?.click()}>Projeyi aç</button>
           <button className="secondary-button" onClick={() => downloadProject(project)}>JSON indir</button>
           <button className="primary-button" disabled={exporting} onClick={() => void onExport()} title="Projedeki tüm sahneleri MP4 olarak dışa aktar">
@@ -986,6 +1162,14 @@ export function Editor() {
             </div>
             <span className="canvas-resolution">1280 × 720 · 16:9</span>
           </div>
+          {selectedIds.length >= 2 && <div className="scene-actions" aria-label="Çoklu nesne hizalama">
+            <button type="button" className="scene-action" title="Sola hizala" aria-label="Sola hizala" onClick={() => alignSelectedObjects("left")}>|←</button>
+            <button type="button" className="scene-action" title="Yatay ortala" aria-label="Yatay ortala" onClick={() => alignSelectedObjects("center")}>↔</button>
+            <button type="button" className="scene-action" title="Sağa hizala" aria-label="Sağa hizala" onClick={() => alignSelectedObjects("right")}>→|</button>
+            <button type="button" className="scene-action" title="Üste hizala" aria-label="Üste hizala" onClick={() => alignSelectedObjects("top")}>↑</button>
+            <button type="button" className="scene-action" title="Dikey ortala" aria-label="Dikey ortala" onClick={() => alignSelectedObjects("middle")}>↕</button>
+            <button type="button" className="scene-action" title="Alta hizala" aria-label="Alta hizala" onClick={() => alignSelectedObjects("bottom")}>↓</button>
+          </div>}
           <div className="scene-actions">
             <button type="button" className="scene-action" title="Sahneyi sola taşı" aria-label="Sahneyi sola taşı" disabled={activeSceneIndex <= 0} onClick={() => moveSceneTo(scene.id, activeSceneIndex - 1)}>←</button>
             <button type="button" className="scene-action" title="Sahneyi sağa taşı" aria-label="Sahneyi sağa taşı" disabled={activeSceneIndex >= project.scenes.length - 1} onClick={() => moveSceneTo(scene.id, activeSceneIndex + 1)}>→</button>
@@ -1019,9 +1203,9 @@ export function Editor() {
               onPointerUp={onCanvasPointerEnd}
               onPointerCancel={onCanvasPointerEnd}
             >
-              {selected && <div className="selection-outline" style={{ left: `${selected.x / 1280 * 100}%`, top: `${selected.y / 720 * 100}%`, width: `${selected.width / 1280 * 100}%`, height: `${selected.height / 720 * 100}%` }}>
-                {(["nw", "ne", "sw", "se"] as const).map(handle => <button key={handle} type="button" className={`resize-handle resize-${handle}`} data-resize-handle={handle} aria-label={`Öğeyi ${handle} köşesinden boyutlandır`} />)}
-              </div>}
+              {scene.objects.filter(object => selectedIds.includes(object.id)).map(object => <div key={object.id} className="selection-outline" style={{ left: `${object.x / 1280 * 100}%`, top: `${object.y / 720 * 100}%`, width: `${object.width / 1280 * 100}%`, height: `${object.height / 720 * 100}%` }}>
+                {object.id === selectedId && (["nw", "ne", "sw", "se"] as const).map(handle => <button key={handle} type="button" className={`resize-handle resize-${handle}`} data-resize-handle={handle} aria-label={`Öğeyi ${handle} köşesinden boyutlandır`} />)}
+              </div>)}
             </div>
           </div>
         </div>

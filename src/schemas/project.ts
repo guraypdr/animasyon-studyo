@@ -3,7 +3,7 @@ import { shapeKindIds } from "../content/shape/catalog";
 
 export const commonObjectSchema = z.object({
   id: z.string().min(1),
-  type: z.enum(["text", "number", "chart", "table", "shape"]),
+  type: z.enum(["text", "number", "chart", "table", "shape", "text-box", "image", "audio"]),
   x: z.number().min(0).max(1280),
   y: z.number().min(0).max(720),
   width: z.number().min(40).max(1280),
@@ -13,7 +13,11 @@ export const commonObjectSchema = z.object({
   delay: z.number().min(0).max(30),
   holdDuration: z.number().min(0).max(30).default(2),
   preAnimationVisibility: z.enum(["hidden", "visible"]).default("hidden"),
-  endBehavior: z.enum(["hold", "hide"]).default("hold"),
+  endBehavior: z.enum(["hold", "hide", "exit"]).default("hold"),
+  exitAnimationId: z.enum(["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale"]).default("fade"),
+  exitDuration: z.number().min(0.2).max(30).default(0.8),
+  exitDelay: z.number().min(0).max(30).default(0),
+  easingType: z.enum(["linear", "ease-in", "ease-out", "ease-in-out"]).default("ease-in-out"),
 });
 
 export const textObjectSchema = commonObjectSchema.extend({
@@ -97,6 +101,23 @@ export const textBoxObjectSchema = commonObjectSchema.extend({
   textDuration: z.number().min(0.2).max(30).default(DEFAULT_TEXT_BOX.textDuration),
 });
 
+export const imageObjectSchema = commonObjectSchema.extend({
+  type: z.literal("image"),
+  src: z.string().min(1).max(20_000_000),
+  name: z.string().max(120).default("Görsel"),
+  fit: z.enum(["cover", "contain", "fill"]).default("cover"),
+  opacity: z.number().min(0).max(1).default(1),
+  borderRadius: z.number().min(0).max(200).default(0),
+});
+
+export const audioObjectSchema = commonObjectSchema.extend({
+  type: z.literal("audio"),
+  src: z.string().min(1).max(20_000_000),
+  name: z.string().max(120).default("Ses"),
+  volume: z.number().min(0).max(1).default(0.8),
+  loop: z.boolean().default(false),
+});
+
 const sceneObjectUnionSchema = z.discriminatedUnion("type", [
   textObjectSchema,
   numberObjectSchema,
@@ -104,6 +125,8 @@ const sceneObjectUnionSchema = z.discriminatedUnion("type", [
   tableObjectSchema,
   shapeObjectSchema,
   textBoxObjectSchema,
+  imageObjectSchema,
+  audioObjectSchema,
 ]).superRefine((object, context) => {
   if (object.x + object.width > 1280) {
     context.addIssue({ code: "custom", path: ["width"], message: "Nesne sahnenin sağ sınırını aşıyor." });
@@ -164,6 +187,8 @@ export type ChartObject = z.infer<typeof chartObjectSchema>;
 export type TableObject = z.infer<typeof tableObjectSchema>;
 export type ShapeObject = z.infer<typeof shapeObjectSchema>;
 export type TextBoxObject = z.infer<typeof textBoxObjectSchema>;
+export type ImageObject = z.infer<typeof imageObjectSchema>;
+export type AudioObject = z.infer<typeof audioObjectSchema>;
 
 const colorHexSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Renk kodu #RRGGBB biçiminde olmalı.");
 

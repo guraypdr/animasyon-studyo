@@ -8,6 +8,11 @@ type RenderJobStatus = {
   fileName: string;
 };
 
+export type ExportOptions = {
+  resolution: "720p" | "1080p" | "4k";
+  fps: 24 | 30 | 60;
+};
+
 const pause = (milliseconds: number) => new Promise(resolve => window.setTimeout(resolve, milliseconds));
 
 async function responseError(response: Response) {
@@ -15,11 +20,11 @@ async function responseError(response: Response) {
   return body?.error ?? `Dışa aktarma isteği başarısız oldu (${response.status}).`;
 }
 
-export async function exportProjectVideo(project: Project, onProgress: (progress: number, status: ExportStatus) => void) {
+export async function exportProjectVideo(project: Project, onProgress: (progress: number, status: ExportStatus) => void, options: ExportOptions = { resolution: "4k", fps: 30 }) {
   const createResponse = await fetch("/api/render", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(project),
+    body: JSON.stringify({ project, options }),
   });
   if (!createResponse.ok) throw new Error(await responseError(createResponse));
   const { jobId } = await createResponse.json() as { jobId: string };

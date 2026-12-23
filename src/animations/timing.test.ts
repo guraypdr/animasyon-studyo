@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_TEXT_BOX, sceneObjectSchema, sceneSchema } from "../schemas/project";
 import { getSceneDurationInFrames } from "../renderer/sceneTimeline";
-import { getObjectAnimationDuration, isTextBoxObject } from "./timing";
+import { getObjectAnimationDuration, getObjectClipDuration, isTextBoxObject } from "./timing";
+import { evaluateExit, getExitState } from "./exit";
+import { applyEasing } from "./createAnimation";
 import { getVisibleText, getWordCarouselPosition, isWordCarouselAnimation, WORD_CAROUSEL_TRANSITION } from "../content/text/reveal";
 import { getTextBoxTextLayout } from "../content/textBox/layout";
 
@@ -18,6 +20,10 @@ const starFixture = {
   holdDuration: 2,
   preAnimationVisibility: "hidden",
   endBehavior: "hold",
+  exitAnimationId: "fade",
+  exitDuration: 0.8,
+  exitDelay: 0,
+  easingType: "ease-in-out",
   shapeKind: "star",
   color: "#334155",
   strokeWidth: 4,
@@ -36,10 +42,45 @@ const textBoxFixture = {
   holdDuration: 2,
   preAnimationVisibility: "hidden",
   endBehavior: "hold",
+  exitAnimationId: "fade",
+  exitDuration: 0.8,
+  exitDelay: 0,
+  easingType: "ease-in-out",
   color: "#315efb",
 };
 
 describe("text box object", () => {
+  it("includes hold and exit time in the full timeline clip", () => {
+    const star = sceneObjectSchema.parse({
+      ...starFixture,
+      endBehavior: "exit",
+      exitDuration: 1,
+      exitDelay: 0.5,
+      holdDuration: 2,
+    });
+    expect(getObjectClipDuration(star)).toBe(5);
+  });
+
+  it("provides linear and easing progress curves", () => {
+    expect(applyEasing(0.5, "linear")).toBe(0.5);
+    expect(applyEasing(0.5, "ease-in")).toBe(0.25);
+    expect(applyEasing(0.5, "ease-out")).toBe(0.75);
+    expect(applyEasing(0.5, "ease-in-out")).toBe(0.5);
+  });
+  it("adds generic exit timing for every scene object", () => {
+    const star = sceneObjectSchema.parse({
+      ...starFixture,
+      endBehavior: "exit",
+      exitAnimationId: "slide-left",
+      exitDuration: 1,
+      exitDelay: 0.5,
+    });
+    expect(getExitState(star, 29, 30)).toMatchObject({ started: false, progress: 0, visible: true });
+    expect(getExitState(star, 150, 30)).toMatchObject({ started: true, visible: true });
+    expect(getExitState(star, 180, 30)).toMatchObject({ started: true, visible: false });
+    expect(evaluateExit(star, 1)).toMatchObject({ opacity: 0, translateX: -160 });
+  });
+
   it("fills text box defaults and keeps shapes free of text box fields", () => {
     const star = sceneObjectSchema.parse(starFixture);
     const box = sceneObjectSchema.parse(textBoxFixture);

@@ -7,12 +7,24 @@ type EditorState = {
   past: Project[];
   future: Project[];
   transactionBase: Project | null;
+  clipboard: SceneObject | null;
   activeSceneId: string;
   selectedId: string | null;
+  selectedIds: string[];
   error: string | null;
   addObject: (type: SceneObject["type"]) => void;
+  addImage: (src: string, name: string) => void;
+  addAudio: (src: string, name: string) => void;
   updateObject: (id: string, patch: Record<string, unknown>) => void;
   removeObject: (id: string) => void;
+  copyObject: (id: string) => void;
+  pasteObject: () => void;
+  duplicateObject: (id: string) => void;
+  moveObjectLayer: (id: string, direction: "up" | "down" | "front" | "back") => void;
+  toggleObjectSelection: (id: string) => void;
+  moveSelectedObjects: (deltaX: number, deltaY: number) => void;
+  alignSelectedObjects: (alignment: "left" | "center" | "right" | "top" | "middle" | "bottom") => void;
+  nudgeSelectedClips: (deltaSeconds: number) => void;
   selectObject: (id: string | null) => void;
   setActiveScene: (id: string) => void;
   addScene: () => void;
@@ -44,9 +56,11 @@ function commitProject(state: EditorState, project: Project): Partial<EditorStat
 function selectionForProject(project: Project, sceneId: string, selectedId: string | null) {
   const activeSceneId = project.scenes.some(scene => scene.id === sceneId) ? sceneId : project.scenes[0]!.id;
   const activeScene = project.scenes.find(scene => scene.id === activeSceneId)!;
+  const nextSelectedId = selectedId && activeScene.objects.some(object => object.id === selectedId) ? selectedId : null;
   return {
     activeSceneId,
-    selectedId: selectedId && activeScene.objects.some(object => object.id === selectedId) ? selectedId : null,
+    selectedId: nextSelectedId,
+    selectedIds: nextSelectedId ? [nextSelectedId] : [],
   };
 }
 
@@ -78,6 +92,10 @@ const initialProject: Project = {
       holdDuration: 2,
       preAnimationVisibility: "hidden",
       endBehavior: "hold",
+      easingType: "ease-in-out",
+      exitAnimationId: "fade",
+      exitDuration: 0.8,
+      exitDelay: 0,
       fontFamily: "Inter, Arial, sans-serif",
       fontSize: 74,
       color: "#17233d",
@@ -95,6 +113,15 @@ const duplicateObject = (object: SceneObject): SceneObject => {
   if (object.type === "table") return { ...object, id, rows: object.rows.map(row => ({ ...row, id: uid("row") })) };
   if (object.type === "chart") return { ...object, id, data: object.data.map(item => ({ ...item, id: uid("data") })) };
   return { ...object, id };
+};
+
+const cloneObjectAtOffset = (object: SceneObject, offset = 24): SceneObject => {
+  const cloned = duplicateObject(object);
+  return {
+    ...cloned,
+    x: Math.min(1280 - cloned.width, cloned.x + offset),
+    y: Math.min(720 - cloned.height, cloned.y + offset),
+  };
 };
 
 function createEmptyScene(id: string, name: string): Scene {
@@ -117,12 +144,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   past: [],
   future: [],
   transactionBase: null,
+  clipboard: null,
   activeSceneId: loadedProject.scenes[0]!.id,
   selectedId: loadedProject.scenes[0]!.objects[0]?.id ?? null,
+  selectedIds: loadedProject.scenes[0]!.objects[0] ? [loadedProject.scenes[0]!.objects[0]!.id] : [],
   error: null,
   addObject: type => {
     const id = uid(type);
-    const base = { id, type, x: 220, y: 260, width: 840, height: 180, duration: 2, delay: 0, holdDuration: 2, preAnimationVisibility: "hidden" as const, endBehavior: "hold" as const };
+    const base = { id, type, x: 220, y: 260, width: 840, height: 180, duration: 2, delay: 0, holdDuration: 2, preAnimationVisibility: "hidden" as const, endBehavior: "hold" as const, exitAnimationId: "fade" as const, exitDuration: 0.8, exitDelay: 0, easingType: "ease-in-out" as const };
     let object: SceneObject;
     if (type === "text") {
       object = { ...base, type, animationId: "text-scale", content: "Yeni metin", fontFamily: "Inter, Arial, sans-serif", fontSize: 64, color: "#17233d", fontWeight: 700, align: "center" };
@@ -158,6 +187,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         color: "#315efb",
         ...DEFAULT_TEXT_BOX,
       };
+    } else if (type === "image" || type === "audio") {
+      return;
     } else {
       object = {
         ...base, type, animationId: "shape-fade-scale", x: 510, y: 260, width: 200, height: 200,
@@ -175,10 +206,96 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return {
       ...commitProject(state, project),
       selectedId: id,
+      selectedIds: [id],
       error: null,
       };
     });
   },
+  addImage: (src, name) => set(state => {
+    const id = uid("image");
+    const activeSceneId = state.activeSceneId;
+    const object = {
+      id,
+      type: "image" as const,
+      x: 320,
+      y: 170,
+      width: 640,
+      height: 360,
+      animationId: "image-fade",
+      duration: 1.2,
+      delay: 0,
+      holdDuration: 2,
+      preAnimationVisibility: "hidden" as const,
+      endBehavior: "hold" as const,
+      exitAnimationId: "fade" as const,
+      exitDuration: 0.8,
+      exitDelay: 0,
+      easingType: "ease-in-out" as const,
+      src,
+      name,
+      fit: "contain" as const,
+      opacity: 1,
+      borderRadius: 0,
+    };
+    const parsed = sceneObjectSchema.safeParse(object);
+    if (!parsed.success) {
+      return { error: "Görsel sahneye eklenemedi. Dosya boyutunu veya biçimini kontrol edin." };
+    }
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(scene => scene.id === activeSceneId
+        ? { ...scene, objects: [...scene.objects, parsed.data] }
+        : scene),
+    };
+    return {
+      ...commitProject(state, project),
+      selectedId: id,
+      selectedIds: [id],
+      error: null,
+    };
+  }),
+  addAudio: (src, name) => set(state => {
+    const id = uid("audio");
+    const activeSceneId = state.activeSceneId;
+    const object = {
+      id,
+      type: "audio" as const,
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 32,
+      animationId: "none",
+      duration: 0.2,
+      delay: 0,
+      holdDuration: 0,
+      preAnimationVisibility: "hidden" as const,
+      endBehavior: "hold" as const,
+      exitAnimationId: "none" as const,
+      exitDuration: 0.2,
+      exitDelay: 0,
+      easingType: "linear" as const,
+      src,
+      name,
+      volume: 0.8,
+      loop: false,
+    };
+    const parsed = sceneObjectSchema.safeParse(object);
+    if (!parsed.success) {
+      return { error: "Ses sahneye eklenemedi. Dosya biçimini veya boyutunu kontrol edin." };
+    }
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(scene => scene.id === activeSceneId
+        ? { ...scene, objects: [...scene.objects, parsed.data] }
+        : scene),
+    };
+    return {
+      ...commitProject(state, project),
+      selectedId: id,
+      selectedIds: [id],
+      error: null,
+    };
+  }),
   updateObject: (id, patch) => {
     const state = get();
     const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
@@ -238,11 +355,167 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     return {
       ...commitProject(state, project),
       selectedId: state.selectedId === id ? null : state.selectedId,
+      selectedIds: state.selectedIds.filter(item => item !== id),
       error: null,
     };
   }),
-  selectObject: id => set(state => ({ selectedId: id, error: state.selectedId === id ? state.error : null })),
-  setActiveScene: id => set(state => state.project.scenes.some(scene => scene.id === id) ? { activeSceneId: id, selectedId: null, error: null } : state),
+  copyObject: id => set(state => {
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    const object = scene?.objects.find(item => item.id === id);
+    return object ? { clipboard: duplicateObject(object), error: null } : state;
+  }),
+  pasteObject: () => set(state => {
+    if (!state.clipboard) return state;
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene) return state;
+    const pasted = cloneObjectAtOffset(state.clipboard);
+    const parsed = sceneObjectSchema.safeParse(pasted);
+    if (!parsed.success) {
+      return { error: "Nesne panodan sahne sınırlarına taşınamadı." };
+    }
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId
+        ? { ...item, objects: [...item.objects, parsed.data] }
+        : item),
+    };
+    return {
+      ...commitProject(state, project),
+      clipboard: parsed.data,
+      selectedId: parsed.data.id,
+      selectedIds: [parsed.data.id],
+      error: null,
+    };
+  }),
+  duplicateObject: id => set(state => {
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    const object = scene?.objects.find(item => item.id === id);
+    if (!object) return state;
+    const pasted = cloneObjectAtOffset(object);
+    const parsed = sceneObjectSchema.safeParse(pasted);
+    if (!parsed.success) return { error: "Nesne sahne sınırlarının dışında kopyalanamadı." };
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId
+        ? { ...item, objects: [...item.objects, parsed.data] }
+        : item),
+    };
+    return {
+      ...commitProject(state, project),
+      clipboard: parsed.data,
+      selectedId: parsed.data.id,
+      selectedIds: [parsed.data.id],
+      error: null,
+    };
+  }),
+  moveObjectLayer: (id, direction) => set(state => {
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene) return state;
+    const index = scene.objects.findIndex(object => object.id === id);
+    if (index === -1) return state;
+    const objects = [...scene.objects];
+    const [object] = objects.splice(index, 1);
+    if (!object) return state;
+
+    if (direction === "front") objects.push(object);
+    else if (direction === "back") objects.unshift(object);
+    else {
+      const targetIndex = direction === "up"
+        ? Math.min(objects.length, index + 1)
+        : Math.max(0, index - 1);
+      objects.splice(targetIndex, 0, object);
+    }
+
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId
+        ? { ...item, objects }
+        : item),
+    };
+    return { ...commitProject(state, project), selectedId: id, error: null };
+  }),
+  toggleObjectSelection: id => set(state => {
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene?.objects.some(object => object.id === id)) return state;
+    const exists = state.selectedIds.includes(id);
+    const selectedIds = exists ? state.selectedIds.filter(item => item !== id) : [...state.selectedIds, id];
+    return {
+      selectedIds,
+      selectedId: selectedIds.length > 0 ? (exists && state.selectedId === id ? selectedIds[0]! : (state.selectedId && selectedIds.includes(state.selectedId) ? state.selectedId : id)) : null,
+      error: null,
+    };
+  }),
+  moveSelectedObjects: (deltaX, deltaY) => set(state => {
+    if (state.selectedIds.length === 0) return state;
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene) return state;
+    const moved = scene.objects.map(object => {
+      if (!state.selectedIds.includes(object.id)) return object;
+      const next = {
+        ...object,
+        x: Math.max(0, Math.min(1280 - object.width, object.x + deltaX)),
+        y: Math.max(0, Math.min(720 - object.height, object.y + deltaY)),
+      };
+      return sceneObjectSchema.parse(next);
+    });
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId ? { ...item, objects: moved } : item),
+    };
+    return { ...commitProject(state, project), error: null };
+  }),
+  alignSelectedObjects: alignment => set(state => {
+    if (state.selectedIds.length < 2) return state;
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene) return state;
+    const selected = scene.objects.filter(object => state.selectedIds.includes(object.id));
+    if (selected.length < 2) return state;
+    let targetX: number | null = null;
+    let targetY: number | null = null;
+    if (alignment === "left") targetX = Math.min(...selected.map(object => object.x));
+    if (alignment === "center") targetX = 1280 / 2;
+    if (alignment === "right") targetX = Math.max(...selected.map(object => object.x + object.width));
+    if (alignment === "top") targetY = Math.min(...selected.map(object => object.y));
+    if (alignment === "middle") targetY = 720 / 2;
+    if (alignment === "bottom") targetY = Math.max(...selected.map(object => object.y + object.height));
+    const objects = scene.objects.map(object => {
+      if (!state.selectedIds.includes(object.id)) return object;
+      let x = object.x;
+      let y = object.y;
+      if (alignment === "left") x = targetX!;
+      if (alignment === "center") x = targetX! - object.width / 2;
+      if (alignment === "right") x = targetX! - object.width;
+      if (alignment === "top") y = targetY!;
+      if (alignment === "middle") y = targetY! - object.height / 2;
+      if (alignment === "bottom") y = targetY! - object.height;
+      return sceneObjectSchema.parse({ ...object, x: Math.max(0, Math.min(1280 - object.width, x)), y: Math.max(0, Math.min(720 - object.height, y)) });
+    });
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId ? { ...item, objects } : item),
+    };
+    return { ...commitProject(state, project), error: null };
+  }),
+  nudgeSelectedClips: deltaSeconds => set(state => {
+    if (state.selectedIds.length === 0) return state;
+    const scene = state.project.scenes.find(item => item.id === state.activeSceneId);
+    if (!scene) return state;
+    const deltaFrames = Math.round(deltaSeconds * state.project.fps) / state.project.fps;
+    const objects = scene.objects.map(object => {
+      if (!state.selectedIds.includes(object.id)) return object;
+      return sceneObjectSchema.parse({
+        ...object,
+        delay: Math.max(0, Math.min(30, object.delay + deltaFrames)),
+      });
+    });
+    const project = {
+      ...state.project,
+      scenes: state.project.scenes.map(item => item.id === state.activeSceneId ? { ...item, objects } : item),
+    };
+    return { ...commitProject(state, project), error: null };
+  }),
+  selectObject: id => set(state => ({ selectedId: id, selectedIds: id ? [id] : [], error: state.selectedId === id ? state.error : null })),
+  setActiveScene: id => set(state => state.project.scenes.some(scene => scene.id === id) ? { activeSceneId: id, selectedId: null, selectedIds: [], error: null } : state),
   addScene: () => set(state => {
     const id = uid("scene");
     const usedNames = new Set(state.project.scenes.map(scene => scene.name));
@@ -253,6 +526,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...commitProject(state, project),
       activeSceneId: id,
       selectedId: null,
+      selectedIds: [],
       error: null,
     };
   }),
@@ -285,6 +559,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...commitProject(state, project),
       activeSceneId: duplicated.id,
       selectedId: null,
+      selectedIds: [],
       error: null,
     };
   }),
@@ -302,6 +577,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       ...commitProject(state, project),
       activeSceneId: nextActiveId,
       selectedId: removingActive ? null : state.selectedId,
+      selectedIds: removingActive ? [] : state.selectedIds.filter(id => scenes.find(scene => scene.objects.some(object => object.id === id))),
       error: null,
     };
   }),
@@ -374,6 +650,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     project,
     activeSceneId: project.scenes[0]!.id,
     selectedId: null,
+    selectedIds: [],
     past: [],
     future: [],
     transactionBase: null,

@@ -1,7 +1,53 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SCENE_BACKGROUND, DEFAULT_SCENE_TRANSITION, projectSchema, sceneSchema } from "./project";
+import { sceneObjectSchema } from "./project";
 
 describe("scene background and transition schema", () => {
+  it("validates audio objects and fills volume and loop defaults", () => {
+    const parsed = sceneObjectSchema.parse({
+      id: "audio", type: "audio", x: 0, y: 0, width: 40, height: 32,
+      animationId: "none", duration: 0.2, delay: 0, holdDuration: 0,
+      preAnimationVisibility: "hidden", endBehavior: "hold",
+      exitAnimationId: "none", exitDuration: 0.2, exitDelay: 0,
+      easingType: "linear", src: "data:audio/mpeg;base64,AAAA",
+    });
+    expect(parsed).toMatchObject({ type: "audio", name: "Ses", volume: 0.8, loop: false });
+  });
+  it("validates image objects and fills image defaults", () => {
+    const parsed = sceneObjectSchema.parse({
+      id: "image", type: "image", x: 100, y: 100, width: 640, height: 360,
+      animationId: "image-fade", duration: 1.2, delay: 0, holdDuration: 2,
+      preAnimationVisibility: "hidden", endBehavior: "hold",
+      exitAnimationId: "fade", exitDuration: 0.8, exitDelay: 0,
+      easingType: "ease-in-out", src: "data:image/png;base64,AAAA",
+    });
+    expect(parsed).toMatchObject({
+      type: "image",
+      name: "Görsel",
+      fit: "cover",
+      opacity: 1,
+      borderRadius: 0,
+    });
+    expect(sceneObjectSchema.safeParse({
+      ...parsed,
+      src: "",
+    }).success).toBe(false);
+  });
+  it("fills backward-compatible exit defaults for existing objects", () => {
+    const parsed = sceneObjectSchema.parse({
+      id: "text", type: "text", x: 0, y: 0, width: 300, height: 100,
+      animationId: "text-scale", duration: 1, delay: 0, holdDuration: 2,
+      preAnimationVisibility: "hidden", content: "Merhaba",
+      fontFamily: "Arial", fontSize: 24, color: "#000000", fontWeight: 700, align: "left",
+    });
+    expect(parsed).toMatchObject({
+      endBehavior: "hold",
+      easingType: "ease-in-out",
+      exitAnimationId: "fade",
+      exitDuration: 0.8,
+      exitDelay: 0,
+    });
+  });
   it("fills background and transition defaults for older scenes", () => {
     const parsed = sceneSchema.safeParse({ id: "s1", name: "Eski sahne", width: 1280, height: 720, objects: [] });
     expect(parsed.success).toBe(true);

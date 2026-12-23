@@ -3,6 +3,92 @@ import { DEFAULT_SCENE_BACKGROUND, projectSchema } from "../schemas/project";
 import { useEditorStore } from "./editorStore";
 
 describe("editor scene navigation", () => {
+  it("nudges all selected clip delays by whole-frame amounts", () => {
+    const before = useEditorStore.getState();
+    before.addObject("text");
+    const first = useEditorStore.getState().selectedId!;
+    useEditorStore.getState().addObject("shape");
+    const second = useEditorStore.getState().selectedId!;
+    useEditorStore.getState().toggleObjectSelection(first);
+
+    useEditorStore.getState().nudgeSelectedClips(1 / 30);
+    const scene = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!;
+    expect(scene.objects.find(object => object.id === first)?.delay).toBeCloseTo(1 / 30);
+    expect(scene.objects.find(object => object.id === second)?.delay).toBeCloseTo(1 / 30);
+    useEditorStore.setState(before);
+  });
+
+  it("toggles multiple object selection and aligns objects with undo support", () => {
+    const before = useEditorStore.getState();
+    before.addObject("text");
+    const first = useEditorStore.getState().selectedId!;
+    useEditorStore.getState().addObject("shape");
+    const second = useEditorStore.getState().selectedId!;
+
+    useEditorStore.getState().toggleObjectSelection(first);
+    expect(useEditorStore.getState().selectedIds).toEqual([second, first]);
+    useEditorStore.getState().alignSelectedObjects("left");
+    let objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    const firstLeft = objects.find(object => object.id === first)!.x;
+    const secondLeft = objects.find(object => object.id === second)!.x;
+    expect(firstLeft).toBe(secondLeft);
+
+    useEditorStore.getState().undo();
+    objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    expect(objects.find(object => object.id === first)!.x).not.toBe(objects.find(object => object.id === second)!.x);
+    useEditorStore.setState(before);
+  });
+
+  it("moves selected objects through scene layers and supports undo", () => {
+    const before = useEditorStore.getState();
+    before.addObject("text");
+    const first = useEditorStore.getState().selectedId!;
+    useEditorStore.getState().addObject("shape");
+    const second = useEditorStore.getState().selectedId!;
+
+    useEditorStore.getState().moveObjectLayer(first, "front");
+    let objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    expect(objects.at(-1)?.id).toBe(first);
+
+    useEditorStore.getState().moveObjectLayer(first, "back");
+    objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    expect(objects[0]?.id).toBe(first);
+
+    useEditorStore.getState().moveObjectLayer(first, "up");
+    objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    expect(objects[1]?.id).toBe(first);
+
+    useEditorStore.getState().undo();
+    objects = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects;
+    expect(objects[0]?.id).toBe(first);
+    expect(second).not.toBe(first);
+    useEditorStore.setState(before);
+  });
+
+  it("copies, pastes and duplicates selected scene objects with fresh ids", () => {
+    const before = useEditorStore.getState();
+    before.addObject("text");
+    const scene = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!;
+    const source = scene.objects.at(-1)!;
+
+    useEditorStore.getState().copyObject(source.id);
+    expect(useEditorStore.getState().clipboard?.id).not.toBe(source.id);
+    useEditorStore.getState().pasteObject();
+    const pasted = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects.at(-1)!;
+    expect(pasted.id).not.toBe(source.id);
+    expect(pasted.x).toBe(source.x + 24);
+    expect(pasted.y).toBe(source.y + 24);
+    expect(useEditorStore.getState().selectedId).toBe(pasted.id);
+
+    useEditorStore.getState().duplicateObject(pasted.id);
+    const duplicated = useEditorStore.getState().project.scenes.find(item => item.id === useEditorStore.getState().activeSceneId)!.objects.at(-1)!;
+    expect(duplicated.id).not.toBe(pasted.id);
+    expect(duplicated.x).toBe(pasted.x + 24);
+    expect(duplicated.y).toBe(pasted.y + 24);
+
+    useEditorStore.setState(before);
+  });
+
   it("adds a new scene without replacing existing scenes or objects", () => {
     const before = useEditorStore.getState();
     const originalScene = before.project.scenes[0]!;

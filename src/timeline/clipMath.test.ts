@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameFromClientX, updateClipTiming } from "./clipMath";
+import { frameFromClientX, snapToTimelineFrame, updateClipTiming } from "./clipMath";
 
 describe("timeline timing helpers", () => {
   const clip = { delay: 1, duration: 2, holdDuration: 3 };
@@ -22,5 +22,10 @@ describe("timeline timing helpers", () => {
 
   it("maps ruler positions to deterministic frames", () => {
     expect(frameFromClientX(250, 50, 400, 8, 30)).toBe(120);
+  });
+
+  it("snaps timing edits to the project frame grid", () => {
+    expect(snapToTimelineFrame(1.001, 30)).toBe(1);
+    expect(snapToTimelineFrame(1.017, 30)).toBe(1.0333333333333334);
   });
 });
