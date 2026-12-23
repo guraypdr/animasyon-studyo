@@ -77,6 +77,8 @@ export const tableObjectSchema = commonObjectSchema.extend({
   borderWidth: z.number().min(0).max(8).default(1),
   cellBackgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#ffffff"),
   zebraBackgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#f6f8fc"),
+  titleAnimationId: z.enum(["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale"]).default("none"),
+  headerAnimationId: z.enum(["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale", "sequence"]).default("none"),
 });
 
 export const DEFAULT_TEXT_BOX = {

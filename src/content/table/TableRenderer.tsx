@@ -28,6 +28,21 @@ export function TableRenderer({
   const borderWidth = object.borderWidth ?? 1;
   const cellBackgroundColor = object.cellBackgroundColor ?? "#ffffff";
   const zebraBackgroundColor = object.zebraBackgroundColor ?? "#f6f8fc";
+  const titleAnimationId = object.titleAnimationId ?? "none";
+  const headerAnimationId = object.headerAnimationId ?? "none";
+  const titleProgress = titleAnimationId === "none" ? 1 : clamp(progress);
+  const titleFade = titleAnimationId === "fade" ? titleProgress : 1;
+  const titleTranslateX = titleAnimationId === "slide-left"
+    ? -36 * (1 - titleProgress)
+    : titleAnimationId === "slide-right"
+      ? 36 * (1 - titleProgress)
+      : 0;
+  const titleTranslateY = titleAnimationId === "slide-up"
+    ? -18 * (1 - titleProgress)
+    : titleAnimationId === "slide-down"
+      ? 18 * (1 - titleProgress)
+      : 0;
+  const titleScale = titleAnimationId === "scale" ? 0.82 + 0.18 * titleProgress : 1;
   const columnsMode = object.animationId === "table-columns";
   const rowsMode = object.animationId === "table-rows";
   const cellsMode = object.animationId === "table-cells";
@@ -60,14 +75,33 @@ export function TableRenderer({
 
   return (
     <div style={{ ...style, padding: 14, borderRadius: 16, background: object.backgroundColor, boxShadow: "0 18px 50px #25365d14", display: "flex", flexDirection: "column", gap: 8, isolation: "isolate" }}>
-      <div style={{ fontSize: Math.min(22, fittedFontSize + 4), lineHeight: 1.15, fontWeight: 700, color: object.color, flex: "0 0 auto" }}>{object.title}</div>
+      <div style={{ fontSize: Math.min(22, fittedFontSize + 4), lineHeight: 1.15, fontWeight: 700, color: object.color, flex: "0 0 auto", opacity: titleFade, transform: `translate(${titleTranslateX}px, ${titleTranslateY}px) scale(${titleScale})`, transformOrigin: "left center" }}>{object.title}</div>
       <table role="table" aria-label={object.title} style={{ borderCollapse: "collapse", tableLayout: "fixed", width: "100%", height: "auto", flex: "1 1 0", minHeight: 0, color: object.color, fontSize: fittedFontSize, lineHeight: 1.2, overflow: "hidden", borderRadius: 8, background: "#fff" }}>
         <colgroup>{widths.map((width, index) => <col key={`col-${index}`} style={{ width: `${width}%` }} />)}</colgroup>
         <thead>
           <tr>{object.headers.map((header, index) => {
             const reveal = columnReveal(index);
-            const headerCellReveal = cellsMode || headerFirstMode ? headerReveal : reveal;
-            const verticalTransform = columnsVerticalDownMode
+            let separateHeaderReveal = 1;
+            if (headerAnimationId === "fade") separateHeaderReveal = clamp(progress);
+            if (headerAnimationId === "sequence") separateHeaderReveal = clamp(progress * (object.headers.length + 1) - index);
+            if (["slide-left", "slide-right", "slide-up", "slide-down", "scale"].includes(headerAnimationId)) separateHeaderReveal = clamp(progress);
+            const headerCellReveal = headerAnimationId === "none"
+              ? (cellsMode || headerFirstMode ? headerReveal : reveal)
+              : separateHeaderReveal;
+            const headerTranslateX = headerAnimationId === "slide-left"
+              ? -30 * (1 - separateHeaderReveal)
+              : headerAnimationId === "slide-right"
+                ? 30 * (1 - separateHeaderReveal)
+                : 0;
+            const headerTranslateY = headerAnimationId === "slide-up"
+              ? -14 * (1 - separateHeaderReveal)
+              : headerAnimationId === "slide-down"
+                ? 14 * (1 - separateHeaderReveal)
+                : 0;
+            const headerScale = headerAnimationId === "scale" ? 0.82 + 0.18 * separateHeaderReveal : 1;
+            const verticalTransform = headerAnimationId !== "none"
+              ? `translate(${headerTranslateX}px, ${headerTranslateY}px) scale(${headerScale})`
+              : columnsVerticalDownMode
               ? `translateY(${(1 - reveal) * -160}px)`
               : columnsVerticalUpMode
                 ? `translateY(${(1 - reveal) * 160}px)`

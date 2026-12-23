@@ -457,6 +457,31 @@ function TableFields({ object, update }: { object: TableObject; update: (id: str
   return <>
     <Field label="Tablo başlığı"><input value={object.title} onChange={event => update(object.id, { title: event.target.value })} /></Field>
     <div className="field-row">
+      <Field label="Tablo başlığı animasyonu">
+        <select value={object.titleAnimationId} onChange={event => update(object.id, { titleAnimationId: event.target.value })}>
+          <option value="none">Animasyon yok</option>
+          <option value="fade">Yumuşak belirme</option>
+          <option value="slide-left">Soldan gelsin</option>
+          <option value="slide-right">Sağdan gelsin</option>
+          <option value="slide-up">Yukarıdan gelsin</option>
+          <option value="slide-down">Aşağıdan gelsin</option>
+          <option value="scale">Büyüyerek belirsin</option>
+        </select>
+      </Field>
+      <Field label="Sütun başlıkları animasyonu">
+        <select value={object.headerAnimationId} onChange={event => update(object.id, { headerAnimationId: event.target.value })}>
+          <option value="none">Animasyon yok</option>
+          <option value="fade">Yumuşak belirme</option>
+          <option value="sequence">Sütunlar sırayla</option>
+          <option value="slide-left">Soldan gelsin</option>
+          <option value="slide-right">Sağdan gelsin</option>
+          <option value="slide-up">Yukarıdan gelsin</option>
+          <option value="slide-down">Aşağıdan gelsin</option>
+          <option value="scale">Büyüyerek belirsin</option>
+        </select>
+      </Field>
+    </div>
+    <div className="field-row">
       <Field label="Başlık rengi"><input type="color" value={object.headerColor} onChange={event => update(object.id, { headerColor: event.target.value })} /></Field>
       <Field label="Metin rengi"><input type="color" value={object.color} onChange={event => update(object.id, { color: event.target.value })} /></Field>
     </div>

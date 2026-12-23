@@ -18,6 +18,8 @@ describe("scene background and transition schema", () => {
       borderWidth: 1,
       cellBackgroundColor: "#ffffff",
       zebraBackgroundColor: "#f6f8fc",
+      titleAnimationId: "none",
+      headerAnimationId: "none",
     });
   });
 
