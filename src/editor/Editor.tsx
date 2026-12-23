@@ -199,6 +199,7 @@ function PropertiesPanel({ object }: { object: SceneObject }) {
         <select value={object.exitAnimationId} onChange={event => update(object.id, { exitAnimationId: event.target.value })}>
           <option value="none">Çıkış yapma</option>
           <option value="fade">Yumuşak kaybolma</option>
+          <option value="slow-fade-out">Slow Fade Out</option>
           <option value="slide-left">Sola kayarak çıkış</option>
           <option value="slide-right">Sağa kayarak çıkış</option>
           <option value="slide-up">Yukarı kayarak çıkış</option>

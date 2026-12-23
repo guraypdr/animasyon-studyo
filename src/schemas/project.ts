@@ -14,7 +14,7 @@ export const commonObjectSchema = z.object({
   holdDuration: z.number().min(0).max(30).default(2),
   preAnimationVisibility: z.enum(["hidden", "visible"]).default("hidden"),
   endBehavior: z.enum(["hold", "hide", "exit"]).default("hold"),
-  exitAnimationId: z.enum(["none", "fade", "slide-left", "slide-right", "slide-up", "slide-down", "scale"]).default("fade"),
+  exitAnimationId: z.enum(["none", "fade", "slow-fade-out", "slide-left", "slide-right", "slide-up", "slide-down", "scale"]).default("fade"),
   exitDuration: z.number().min(0.2).max(30).default(0.8),
   exitDelay: z.number().min(0).max(30).default(0),
   easingType: z.enum(["linear", "ease-in", "ease-out", "ease-in-out"]).default("ease-in-out"),

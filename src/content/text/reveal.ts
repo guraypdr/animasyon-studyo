@@ -12,7 +12,7 @@ export function getWordCarouselFitContent(content: string) {
 }
 
 export function getVisibleText(content: string, animationId: string, progress: number) {
-  if (!["text-words", "text-letters", "text-typewriter", "text-typewriter-caret", "text-letters-random", "text-words-wave"].includes(animationId)) return content;
+  if (!["text-words", "text-words-blur", "text-letters", "text-typewriter", "text-typewriter-caret", "text-letters-random", "text-words-wave"].includes(animationId)) return content;
   if (animationId === "text-letters-random") {
     const chars = Array.from(content);
     const count = Math.ceil(clamp(progress) * chars.length);
@@ -20,7 +20,7 @@ export function getVisibleText(content: string, animationId: string, progress: n
     const uniqueOrder = [...new Set(randomOrder)].slice(0, count);
     return chars.map((char, index) => uniqueOrder.includes(index) ? char : " ").join("");
   }
-  const parts = animationId === "text-words" ? content.split(/(\s+)/) : Array.from(content);
+  const parts = animationId === "text-words" || animationId === "text-words-blur" ? content.split(/(\s+)/) : Array.from(content);
   const count = Math.ceil(progress * parts.filter(part => !/^\s+$/.test(part)).length);
   let seen = 0;
   return parts.map(part => {

@@ -13,6 +13,10 @@ export type AnimationVisual = {
   underline?: number;
   rotation?: number;
   blur?: number;
+  brightness?: number;
+  contrast?: number;
+  rotationX?: number;
+  rotationY?: number;
 };
 
 export type AnimationDefinition = {

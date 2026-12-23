@@ -38,6 +38,9 @@ export function evaluateExit(object: SceneObject, progress: number): AnimationVi
   if (object.exitAnimationId === "fade") {
     return { opacity: 1 - eased };
   }
+  if (object.exitAnimationId === "slow-fade-out") {
+    return { opacity: 1 - eased, blur: eased * 3 };
+  }
   if (object.exitAnimationId === "slide-left") {
     return { opacity: 1 - eased, translateX: -160 * eased };
   }

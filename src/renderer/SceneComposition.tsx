@@ -45,7 +45,7 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
   const translateY = (visual.translateY ?? 0) + (exitVisual.translateY ?? 0);
   const scale = (visual.scale ?? 1) * (exitVisual.scale ?? 1);
   const opacity = (visual.opacity ?? 1) * (exitVisual.opacity ?? 1);
-  const transform = `translate(${translateX}px, ${translateY}px) scale(${scale}) scaleX(${visual.scaleX ?? 1}) scaleY(${visual.scaleY ?? 1}) rotate(${visual.rotation ?? 0}deg)`;
+  const transform = `perspective(800px) translate(${translateX}px, ${translateY}px) scale(${scale}) scaleX(${visual.scaleX ?? 1}) scaleY(${visual.scaleY ?? 1}) rotate(${visual.rotation ?? 0}deg) rotateX(${visual.rotationX ?? 0}deg) rotateY(${visual.rotationY ?? 0}deg)`;
   const style: CSSProperties = {
     position: "absolute",
     left: object.x,
@@ -56,7 +56,11 @@ function AnimatedObject({ object, localFrame }: { object: SceneObject; localFram
     transform,
     transformOrigin: "center",
     clipPath: visual.clip,
-    filter: visual.blur ? `blur(${visual.blur}px)` : undefined,
+    filter: [
+      visual.blur ? `blur(${visual.blur}px)` : null,
+      visual.brightness ? `brightness(${visual.brightness})` : null,
+      visual.contrast ? `contrast(${visual.contrast})` : null,
+    ].filter(Boolean).join(" ") || undefined,
     overflow: "hidden",
     color: object.type === "chart"
       ? "#17233d"
