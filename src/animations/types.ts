@@ -17,6 +17,7 @@ export type AnimationVisual = {
   contrast?: number;
   rotationX?: number;
   rotationY?: number;
+  strokeWidth?: number;
 };
 
 export type AnimationDefinition = {

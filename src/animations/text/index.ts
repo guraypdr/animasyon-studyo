@@ -54,4 +54,5 @@ export const textAnimations = [
     blur: 5 * (1 - easeProgress(p)),
   }), "☀"),
   createAnimation("text-back-flip", "Back Flip", "text", "Metin Y ekseninde ters dönüş yaparak sahneye gelir.", p => ({ opacity: easeProgress(p), rotationY: 180 * (1 - easeProgress(p)), scale: 0.82 + 0.18 * easeProgress(p) }), "↺"),
+  createAnimation("text-letters-draw-thicken", "Harfler çizilerek kalınlaşsın", "text", "Her harf ince çizgiyle oluşur, ardından kalınlığa oturur.", p => ({ opacity: 1, revealed: clampProgress(p), strokeWidth: 1 + 5 * easeProgress(p) }), "Aa"),
 ];

@@ -12,7 +12,7 @@ export function getWordCarouselFitContent(content: string) {
 }
 
 export function getVisibleText(content: string, animationId: string, progress: number) {
-  if (!["text-words", "text-words-blur", "text-letters", "text-typewriter", "text-typewriter-caret", "text-letters-random", "text-words-wave"].includes(animationId)) return content;
+  if (!["text-words", "text-words-blur", "text-letters", "text-letters-draw-thicken", "text-typewriter", "text-typewriter-caret", "text-letters-random", "text-words-wave"].includes(animationId)) return content;
   if (animationId === "text-letters-random") {
     const chars = Array.from(content);
     const count = Math.ceil(clamp(progress) * chars.length);

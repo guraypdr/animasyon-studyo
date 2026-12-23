@@ -5,7 +5,7 @@ import { shouldHideBeforeAnimation } from "../visibility";
 
 describe("animation registry", () => {
   it("lists the built-in animation modules by content type", () => {
-    expect(listAnimations("text")).toHaveLength(26);
+    expect(listAnimations("text")).toHaveLength(27);
     expect(listAnimations("number")).toHaveLength(14);
     expect(listAnimations("chart")).toHaveLength(24);
     expect(listAnimations("chart", "column")).toHaveLength(8);
@@ -30,6 +30,7 @@ describe("animation registry", () => {
     expect(getAnimation("text-bounce")?.evaluate(1).scale).toBe(1);
     expect(getAnimation("text-exposure")?.evaluate(0).brightness).toBe(1.8);
     expect(getAnimation("text-back-flip")?.evaluate(0).rotationY).toBe(180);
+    expect(getAnimation("text-letters-draw-thicken")?.evaluate(1).revealed).toBe(1);
     expect(getAnimation("number-slide-up")?.evaluate(0).translateY).toBe(-80);
     expect(getAnimation("number-digital")).toMatchObject({ category: "number", name: "Dijital sayaç" });
     expect(getAnimation("number-random-target")?.evaluate(1).revealed).toBe(1);

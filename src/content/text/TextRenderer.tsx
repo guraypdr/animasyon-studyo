@@ -21,12 +21,21 @@ export function TextRenderer({
   const text = object.content;
   const visibleText = getVisibleText(text, object.animationId, progress);
   const wordBlur = object.animationId === "text-words-blur";
+  const lettersDrawThicken = object.animationId === "text-letters-draw-thicken";
   const words = text.trim().split(/\s+/).filter(Boolean);
+  const characters = Array.from(text);
 
   return (
     <div style={{ ...style, fontFamily: object.fontFamily, fontSize: fitTextSize(object.content, object.fontSize, object.width, object.height), lineHeight: 1.1, fontWeight: object.fontWeight, textAlign: object.align, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
       {isWordCarouselAnimation(object.animationId)
         ? <WordCarousel content={text} progress={progress} reverse={object.animationId === WORDS_SLIDE_REVERSE_ANIMATION_ID} />
+        : lettersDrawThicken
+          ? <>{characters.map((character, index) => {
+            const characterProgress = clampProgress(progress * (characters.length + 2) - index);
+            const weight = 300 + Math.round(600 * characterProgress);
+            const strokeWidth = Math.max(0, (1 - characterProgress) * 1.2);
+            return <span key={`${character}-${index}`} style={{ display: "inline", fontWeight: weight, opacity: clampProgress(characterProgress * 1.8), WebkitTextStroke: `${strokeWidth}px currentColor`, textShadow: strokeWidth > 0 ? `0 0 ${strokeWidth * 2}px currentColor` : undefined }}>{character === " " ? "\u00A0" : character}</span>;
+          })}</>
         : wordBlur
           ? <>{words.map((word, index) => {
             const wordProgress = clampProgress(progress * (words.length + 1) - index);

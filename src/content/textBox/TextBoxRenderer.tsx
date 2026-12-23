@@ -90,6 +90,13 @@ export function TextBoxRenderer({
             >
               {isWordCarouselAnimation(object.textAnimationId)
                 ? <WordCarousel content={object.text} progress={textPhaseProgress} reverse={object.textAnimationId === WORDS_SLIDE_REVERSE_ANIMATION_ID} />
+                : object.textAnimationId === "text-letters-draw-thicken"
+                  ? <>{Array.from(object.text).map((character, index, characters) => {
+                    const characterProgress = clamp(textPhaseProgress * (characters.length + 2) - index);
+                    const weight = 300 + Math.round(600 * characterProgress);
+                    const strokeWidth = Math.max(0, (1 - characterProgress) * 1.2);
+                    return <span key={`${character}-${index}`} style={{ display: "inline", fontWeight: weight, opacity: clamp(characterProgress * 1.8), WebkitTextStroke: `${strokeWidth}px currentColor`, textShadow: strokeWidth > 0 ? `0 0 ${strokeWidth * 2}px currentColor` : undefined }}>{character === " " ? "\u00A0" : character}</span>;
+                  })}</>
                 : object.textAnimationId === "text-words-blur"
                   ? <>{object.text.trim().split(/\s+/).filter(Boolean).map((word, index, words) => {
                     const wordProgress = clamp(textPhaseProgress * (words.length + 1) - index);
